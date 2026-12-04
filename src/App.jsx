@@ -1,13 +1,30 @@
-// src/App.jsx
-import React, { useState, useEffect } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
 
-// Import components
+import React, { useState, useEffect } from 'react';
+import {
+  Routes,
+  Route,
+  useNavigate,
+  Navigate,
+  NavLink,
+} from 'react-router-dom';
+
+import {
+  FaHome,
+  FaSearch,
+  FaPlusCircle,
+  FaHeart,
+  FaUserCircle,
+  FaBell,
+  FaUsers,
+  FaClipboardList,
+} from 'react-icons/fa';
+
+// Components
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
 
-// Import pages
+// Pages
 import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import DonateFood from './pages/DonateFood';
@@ -18,202 +35,465 @@ import NgoDashboard from './pages/NgoDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import UserProfile from './pages/UserProfile';
 import Notifications from './pages/Notifications';
-import UserManagement from './pages/Admin/UserManagement'; // FIXED: Added missing import for UserManagement
+import UserManagement from './pages/Admin/UserManagement';
 
-// Firebase imports
+// Firebase
 import { auth, db } from './firebase-config';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
-function App() {
-  const [user, setUser] = useState(null); // Stores user object with uid, email, name, role
-  const [loading, setLoading] = useState(true); // Manages initial app loading state
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // State for sidebar visibility
-  const navigate = useNavigate(); // Hook for programmatic navigation
+// Mobile bottom navigation
+function MobileNavigation({ user }) {
+  if (!user) return null;
 
-  // Effect to listen for Firebase authentication state changes
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser) {
-        // User is logged in, fetch their role and name from Firestore
-        const userDocRef = doc(db, 'users', currentUser.uid);
-        try {
-          const userDocSnap = await getDoc(userDocRef);
-          if (userDocSnap.exists()) {
-            const userData = userDocSnap.data();
-            setUser({
-              uid: currentUser.uid,
-              email: currentUser.email,
-              name: userData.name || currentUser.email.split('@')[0], // Fallback name
-              role: userData.role,
-            });
-            // Redirect to appropriate dashboard after successful login/auth state change
-            // Only redirect if they are on the home page or auth page
-            if (window.location.pathname === '/' || window.location.pathname === '/auth') {
-              switch (userData.role) {
-                case 'donor':
-                  navigate('/donor-dashboard');
-                  break;
-                case 'ngo':
-                  navigate('/ngo-dashboard');
-                  break;
-                case 'admin':
-                  navigate('/admin-dashboard');
-                  break;
-                default:
-                  navigate('/'); // Fallback for unknown roles
+  const donorLinks = [
+    { label: 'Home', path: '/donor-dashboard', icon: FaHome },
+    { label: 'Explore', path: '/view-donations', icon: FaSearch },
+    { label: 'Donate', path: '/donate', icon: FaPlusCircle },
+    { label: 'My Food', path: '/my-donations', icon: FaHeart },
+    { label: 'Profile', path: '/profile', icon: FaUserCircle },
+  ];
+
+  const ngoLinks = [
+    { label: 'Home', path: '/ngo-dashboard', icon: FaHome },
+    { label: 'Explore', path: '/view-donations', icon: FaSearch },
+    { label: 'Alerts', path: '/notifications', icon: FaBell },
+    { label: 'My Profile', path: '/profile', icon: FaUserCircle },
+  ];
+
+  const adminLinks = [
+    { label: 'Home', path: '/admin-dashboard', icon: FaHome },
+    { label: 'Donations', path: '/view-donations', icon: FaClipboardList },
+    { label: 'Users', path: '/admin/users', icon: FaUsers },
+    { label: 'Alerts', path: '/notifications', icon: FaBell },
+    { label: 'Profile', path: '/profile', icon: FaUserCircle },
+  ];
+
+  const links =
+    user.role === 'admin'
+      ? adminLinks
+      : user.role === 'ngo'
+      ? ngoLinks
+      : donorLinks;
+
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white shadow-[0_-4px_18px_rgba(0,0,0,0.06)] lg:hidden"
+    >
+      <div
+        className="mx-auto flex max-w-xl items-stretch justify-around px-1 pt-2"
+        style={{
+          paddingBottom: 'max(8px, env(safe-area-inset-bottom))',
+        }}
+      >
+        {links.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end
+              className={({ isActive }) =>
+                `flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${
+                  isActive
+                    ? 'text-emerald-700'
+                    : 'text-gray-400 hover:text-emerald-600'
+                }`
               }
-            }
-          } else {
-            console.warn("User document not found for UID:", currentUser.uid, "Attempting to create default profile...");
-            try {
-              // Attempt to create the user document with default 'donor' role
-              await setDoc(doc(db, 'users', currentUser.uid), {
-                email: currentUser.email,
-                name: currentUser.email.split('@')[0], // Default name from email
-                role: 'donor', // Assign default 'donor' role
-                createdAt: new Date().toISOString(),
-              });
-              console.log("Successfully created default user document for:", currentUser.uid);
-              setUser({
-                uid: currentUser.uid,
-                email: currentUser.email,
-                name: currentUser.email.split('@')[0],
-                role: 'donor',
-              });
-              navigate('/donor-dashboard'); // Redirect newly created user to their dashboard
-            } catch (createError) {
-              console.error("CRITICAL ERROR: Failed to create default user document in Firestore:", createError);
-              alert("A critical error occurred: Failed to set up your user profile. Please try logging out and back in, or contact support if the issue persists.");
-              setUser(null); // Clear user on critical creation error
-              navigate('/auth'); // Redirect to login as profile setup failed
-            }
-          }
-        } catch (fetchError) {
-          console.error("Error fetching existing user data from Firestore:", fetchError);
-          // If the initial getDoc fails, this might indicate broader Firestore connectivity/permission issues
-          setUser(null); // Clear user
-          navigate('/auth'); // Redirect to login/auth
-        }
-      } else {
-        // User is logged out
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`text-xl ${
+                      isActive ? 'scale-110' : ''
+                    } transition-transform`}
+                  />
+
+                  <span
+                    className={`max-w-full truncate text-[10px] ${
+                      isActive ? 'font-bold' : 'font-medium'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+
+                  {isActive && (
+                    <span className="h-1 w-1 rounded-full bg-emerald-600" />
+                  )}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  const navigate = useNavigate();
+
+  // Firebase authentication listener
+  useEffect(() => {
+    let isActive = true;
+    let authCheckId = 0;
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      const currentCheckId = ++authCheckId;
+
+      const isCurrentCheck = () =>
+        isActive && currentCheckId === authCheckId;
+
+      if (!currentUser) {
+        if (!isCurrentCheck()) return;
+
         setUser(null);
-        // If logged out and not on auth page or home page, redirect to auth
-        if (window.location.pathname !== '/auth' && window.location.pathname !== '/') {
-            navigate('/auth');
+
+        if (
+          window.location.pathname !== '/auth' &&
+          window.location.pathname !== '/'
+        ) {
+          navigate('/auth', { replace: true });
+        }
+
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const userDocRef = doc(db, 'users', currentUser.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (!isCurrentCheck()) return;
+
+        let userData;
+
+        if (userDocSnap.exists()) {
+          userData = userDocSnap.data();
+        } else {
+          const defaultName =
+            currentUser.displayName ||
+            currentUser.email?.split('@')[0] ||
+            'User';
+
+          userData = {
+            email: currentUser.email || '',
+            name: defaultName,
+            role: 'donor',
+            createdAt: new Date().toISOString(),
+          };
+
+          await setDoc(userDocRef, userData);
+
+          if (!isCurrentCheck()) return;
+
+          console.log(
+            'Created default ShareBite profile:',
+            currentUser.uid
+          );
+        }
+
+        const authenticatedUser = {
+          uid: currentUser.uid,
+          email: currentUser.email || '',
+          name:
+            userData.name ||
+            currentUser.displayName ||
+            currentUser.email?.split('@')[0] ||
+            'User',
+          role: userData.role || 'donor',
+        };
+
+        setUser(authenticatedUser);
+
+        if (
+          window.location.pathname === '/' ||
+          window.location.pathname === '/auth'
+        ) {
+          switch (authenticatedUser.role) {
+            case 'donor':
+              navigate('/donor-dashboard', { replace: true });
+              break;
+
+            case 'ngo':
+              navigate('/ngo-dashboard', { replace: true });
+              break;
+
+            case 'admin':
+              navigate('/admin-dashboard', { replace: true });
+              break;
+
+            default:
+              navigate('/', { replace: true });
+          }
+        }
+      } catch (error) {
+        if (!isCurrentCheck()) return;
+
+        console.error(
+          'ShareBite authentication/profile error:',
+          error
+        );
+
+        setUser(null);
+        navigate('/auth', { replace: true });
+      } finally {
+        if (isCurrentCheck()) {
+          setLoading(false);
         }
       }
-      setLoading(false); // Authentication state check is complete
     });
 
-    // Cleanup function: unsubscribe from the listener when the component unmounts
-    return () => unsubscribe();
-  }, [navigate]); // navigate is a dependency as it's used inside useEffect
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
+  }, [navigate]);
 
-  // Function to toggle sidebar visibility
   const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
+    setIsSidebarOpen((previous) => !previous);
   };
 
-  // Function to close sidebar
   const closeSidebar = () => {
     setIsSidebarOpen(false);
   };
 
-  // Show a loading screen while authentication state is being determined
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen text-2xl font-bold text-gray-700">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-green-500 mr-3"></div>
-        Loading application...
-      </div>
-    );
-  }
-
-  // ProtectedRoute component to handle access control based on roles
+  // Protected routes
   const ProtectedRoute = ({ children, allowedRoles }) => {
-    // If user data is still loading (should be handled by App's main loading state, but a safeguard)
-    if (loading) return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-100px)]">
-        <p className="text-xl text-gray-600">Loading content...</p>
-      </div>
-    );
-    // If user is not logged in, redirect to authentication page
-    if (!user) {
-        return <AuthPage />;
+    if (loading) {
+      return (
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <div className="text-center">
+            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
+            <p className="text-sm font-medium text-gray-500">
+              Loading your ShareBite experience...
+            </p>
+          </div>
+        </div>
+      );
     }
-    // If user is logged in but their role is not allowed for this route
+
+    if (!user) {
+      return <Navigate to="/auth" replace />;
+    }
+
     if (!allowedRoles.includes(user.role)) {
       return (
-        <div className="text-center text-red-600 mt-8 p-4 bg-red-100 rounded-lg shadow-md">
-          <p className="text-2xl font-bold mb-4">Access Denied!</p>
-          <p className="text-lg mb-4">You do not have permission to view this page.</p>
+        <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-3xl text-red-500">
+            !
+          </div>
+
+          <h2 className="mb-2 text-2xl font-bold text-gray-900">
+            Access Denied
+          </h2>
+
+          <p className="mb-6 text-sm leading-6 text-gray-500">
+            You do not have permission to access this page.
+            Please contact an administrator if you think this is a mistake.
+          </p>
+
           <button
             onClick={() => navigate('/')}
-            className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg text-lg transition duration-300 ease-in-out transform hover:scale-105"
+            className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
           >
-            Go to Home
+            Return to Home
           </button>
         </div>
       );
     }
-    // If user is logged in and has the allowed role, render the child component
-    // Clone element to pass the 'user' prop down to the protected component
+
     return React.cloneElement(children, { user });
   };
 
+  // Initial loading screen
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f7faf7]">
+        <div className="text-center">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-3xl text-white shadow-lg shadow-emerald-100">
+            <span>🍃</span>
+          </div>
+
+          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">
+            Share<span className="text-emerald-600">Bite</span>
+          </h1>
+
+          <p className="mt-2 text-sm text-gray-500">
+            Share Food. Spread Hope.
+          </p>
+
+          <div className="mx-auto mt-6 h-1.5 w-32 overflow-hidden rounded-full bg-emerald-100">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-600" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col">
-      {/* Sidebar component, controlled by isSidebarOpen state */}
-      <Sidebar isOpen={isSidebarOpen} closeSidebar={closeSidebar} user={user} />
+    <div className="flex min-h-screen flex-col bg-[#f7faf7]">
 
-      {/* Main content area, shifts to the right when sidebar is open */}
-      <div className={`flex-1 flex flex-col transition-all duration-300 ease-in-out ${isSidebarOpen ? 'ml-64' : 'ml-0'}`}>
-        {/* Header component with sidebar toggle button */}
-        <Header toggleSidebar={toggleSidebar} user={user} />
+      {/* Desktop sidebar only */}
+      <div className="hidden lg:block">
+        <Sidebar
+          isOpen={isSidebarOpen}
+          closeSidebar={closeSidebar}
+          user={user}
+        />
+      </div>
 
-        {/* Main content area for routes */}
-        <main className="flex-1 container mx-auto p-4">
+      {/* Main layout */}
+      <div
+        className={`
+          flex min-h-screen flex-1 flex-col
+          transition-all duration-300 ease-in-out
+          ${isSidebarOpen ? 'lg:ml-72' : 'lg:ml-0'}
+        `}
+      >
+        <Header
+          toggleSidebar={toggleSidebar}
+          user={user}
+        />
+
+        {/* Page content */}
+        <main
+          className={`mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 ${
+            user ? 'pb-28 lg:pb-6' : ''
+          }`}
+        >
           <Routes>
-            {/* Public Routes */}
+            {/* Public routes */}
             <Route path="/" element={<HomePage />} />
             <Route path="/auth" element={<AuthPage />} />
 
-            {/* Protected Routes - Access based on roles */}
-            <Route path="/donate" element={<ProtectedRoute allowedRoles={['donor', 'admin']}><DonateFood /></ProtectedRoute>} />
-            <Route path="/view-donations" element={<ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}><ViewDonations /></ProtectedRoute>} />
-            <Route path="/my-donations" element={<ProtectedRoute allowedRoles={['donor', 'admin']}><MyDonations /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}><UserProfile /></ProtectedRoute>} />
-            <Route path="/notifications" element={<ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}><Notifications /></ProtectedRoute>} />
+            {/* Donation routes */}
+            <Route
+              path="/donate"
+              element={
+                <ProtectedRoute allowedRoles={['donor', 'admin']}>
+                  <DonateFood />
+                </ProtectedRoute>
+              }
+            />
 
-            {/* Role-Specific Dashboard Routes */}
-            <Route path="/donor-dashboard" element={<ProtectedRoute allowedRoles={['donor', 'admin']}><DonorDashboard /></ProtectedRoute>} />
-            <Route path="/ngo-dashboard" element={<ProtectedRoute allowedRoles={['ngo', 'admin']}><NgoDashboard /></ProtectedRoute>} />
-            <Route path="/admin-dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+            <Route
+              path="/view-donations"
+              element={
+                <ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}>
+                  <ViewDonations />
+                </ProtectedRoute>
+              }
+            />
 
-            {/* Admin Specific Routes */}
-            <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['admin']}><UserManagement /></ProtectedRoute>} />
+            <Route
+              path="/my-donations"
+              element={
+                <ProtectedRoute allowedRoles={['donor', 'admin']}>
+                  <MyDonations />
+                </ProtectedRoute>
+              }
+            />
 
-            {/* Catch-all for unknown routes (404) */}
-            <Route path="*" element={
-              <div className="text-center py-12">
-                <h1 className="text-5xl font-bold text-gray-800 mb-4">404</h1>
-                <p className="text-xl text-gray-600">Page Not Found</p>
-                <button
-                  onClick={() => navigate('/')}
-                  className="mt-8 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg text-lg transition duration-300 ease-in-out transform hover:scale-105"
-                >
-                  Go to Home
-                </button>
-              </div>
-            } />
+            {/* User routes */}
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}>
+                  <UserProfile />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}>
+                  <Notifications />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Dashboards */}
+            <Route
+              path="/donor-dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['donor', 'admin']}>
+                  <DonorDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/ngo-dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['ngo', 'admin']}>
+                  <NgoDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin-dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Admin routes */}
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <UserManagement />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* 404 */}
+            <Route
+              path="*"
+              element={
+                <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
+                  <h1 className="text-8xl font-extrabold tracking-tight text-emerald-100">
+                    404
+                  </h1>
+
+                  <h2 className="mt-2 text-2xl font-bold text-gray-900">
+                    Page Not Found
+                  </h2>
+
+                  <p className="mt-2 text-gray-500">
+                    Sorry, we couldn't find the page you're looking for.
+                  </p>
+
+                  <button
+                    onClick={() => navigate('/')}
+                    className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    Back to Home
+                  </button>
+                </div>
+              }
+            />
           </Routes>
         </main>
 
-        {/* Footer component */}
-        <Footer />
+        <div className={user ? 'pb-20 lg:pb-0' : ''}>
+          <Footer />
+        </div>
       </div>
+
+      {/* Mobile bottom navigation */}
+      <MobileNavigation user={user} />
     </div>
   );
 }
