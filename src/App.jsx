@@ -268,13 +268,12 @@ function App() {
   const ProtectedRoute = ({ children, allowedRoles }) => {
     if (loading) {
       return (
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <div className="text-center">
-            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
-            <p className="text-sm font-medium text-gray-500">
-              Loading your ShareBite experience...
-            </p>
-          </div>
+        <div className="flex min-h-[60vh] items-center justify-center bg-[#f7faf7]">
+          <img
+            src="/sharebite-logo.png"
+            alt="ShareBite"
+            className="w-[80vw] max-w-2xl max-h-[70vh] object-contain"
+          />
         </div>
       );
     }
@@ -312,34 +311,21 @@ function App() {
     return React.cloneElement(children, { user });
   };
 
-  // Initial loading screen
+  // Initial logo-only loading screen
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f7faf7]">
-        <div className="text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-3xl text-white shadow-lg shadow-emerald-100">
-            <span>🍃</span>
-          </div>
-
-          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">
-            Share<span className="text-emerald-600">Bite</span>
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Share Food. Spread Hope.
-          </p>
-
-          <div className="mx-auto mt-6 h-1.5 w-32 overflow-hidden rounded-full bg-emerald-100">
-            <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-600" />
-          </div>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-[#f7faf7] px-6">
+        <img
+          src="/sharebite-logo.png"
+          alt="ShareBite"
+          className="w-[85vw] max-w-3xl max-h-[75vh] object-contain"
+        />
       </div>
     );
   }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f7faf7]">
-
       {/* Desktop sidebar only */}
       <div className="hidden lg:block">
         <Sidebar
