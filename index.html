@@ -1,20 +1,56 @@
+
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/favicon.png" />
+
+    <!-- Primary SEO -->
     <title>ShareBite | Share Food. Spread Hope.</title>
+    <meta
+      name="description"
+      content="ShareBite connects food donors with NGOs to reduce food waste and help communities access food. Share food, spread hope."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#166534" />
+
+    <!-- Open Graph: WhatsApp, LinkedIn, Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ShareBite | Share Food. Spread Hope." />
+    <meta
+      property="og:description"
+      content="Turn surplus food into hope. Connect with donors and NGOs to reduce food waste and support communities."
+    />
+    <meta property="og:image" content="/sharebite-logo.png" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ShareBite | Share Food. Spread Hope." />
+    <meta
+      name="twitter:description"
+      content="Share food, reduce waste, and spread hope with ShareBite."
+    />
+    <meta name="twitter:image" content="/sharebite-logo.png" />
+
+    <!-- Font -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter font for a modern look -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
       body {
         font-family: 'Inter', sans-serif;
       }
     </style>
   </head>
+
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

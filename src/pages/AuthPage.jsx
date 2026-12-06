@@ -11,7 +11,6 @@ import {
 } from 'firebase/firestore';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  FaLeaf,
   FaEye,
   FaEyeSlash,
   FaEnvelope,
@@ -189,14 +188,26 @@ const AuthPage = () => {
 
           <div className="relative z-10">
 
-            <Link to="/" className="inline-flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 text-2xl text-emerald-300">
-                <FaLeaf />
-              </div>
+            {/* Desktop ShareBite Logo */}
+            <Link
+              to="/"
+              className="inline-flex items-center gap-3"
+              aria-label="ShareBite Home"
+            >
+              <img
+                src="/sharebite-logo.png"
+                alt="ShareBite logo"
+                className="h-12 w-12 rounded-xl bg-white p-1 object-contain shadow-md"
+              />
 
-              <span className="text-2xl font-extrabold tracking-tight">
-                ShareBite
-              </span>
+              <div>
+                <span className="text-2xl font-extrabold tracking-tight">
+                  ShareBite
+                </span>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-emerald-200">
+                  Share Food. Spread Hope.
+                </p>
+              </div>
             </Link>
 
             <div className="mt-24">
@@ -265,18 +276,26 @@ const AuthPage = () => {
 
           <div className="w-full max-w-md">
 
-            {/* Mobile Brand */}
+            {/* Mobile ShareBite Logo */}
             <Link
               to="/"
               className="mb-10 inline-flex items-center gap-3 lg:hidden"
+              aria-label="ShareBite Home"
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-xl text-white">
-                <FaLeaf />
-              </div>
+              <img
+                src="/sharebite-logo.png"
+                alt="ShareBite logo"
+                className="h-11 w-11 rounded-xl bg-white p-1 object-contain shadow-sm"
+              />
 
-              <span className="text-2xl font-extrabold text-gray-900">
-                Share<span className="text-emerald-600">Bite</span>
-              </span>
+              <div>
+                <span className="text-2xl font-extrabold text-gray-900">
+                  Share<span className="text-emerald-600">Bite</span>
+                </span>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-gray-400">
+                  Share Food. Spread Hope.
+                </p>
+              </div>
             </Link>
 
             <div className="mb-9">

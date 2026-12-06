@@ -72,7 +72,6 @@ const Sidebar = ({ isOpen, closeSidebar, user }) => {
                   : 'text-gray-400 group-hover:text-green-600'
               }`}
             />
-
             <span className="text-sm">{label}</span>
           </div>
 
@@ -108,16 +107,16 @@ const Sidebar = ({ isOpen, closeSidebar, user }) => {
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-
         {/* BRAND HEADER */}
         <div className="px-5 pt-6 pb-5 border-b border-gray-100">
-
           <div className="flex items-center justify-between">
-
             <div className="flex items-center gap-3">
-
-              <div className="w-12 h-12 bg-green-700 rounded-2xl flex items-center justify-center shadow-lg shadow-green-900/15">
-                <FaLeaf className="text-white text-2xl" />
+              <div className="w-12 h-12 rounded-2xl bg-green-50 flex items-center justify-center overflow-hidden">
+                <img
+                  src="/sharebite-logo.png"
+                  alt="ShareBite logo"
+                  className="w-full h-full object-contain"
+                />
               </div>
 
               <div>
@@ -129,7 +128,6 @@ const Sidebar = ({ isOpen, closeSidebar, user }) => {
                   Share Food. Spread Hope.
                 </p>
               </div>
-
             </div>
 
             {/* Close Button */}
@@ -141,20 +139,16 @@ const Sidebar = ({ isOpen, closeSidebar, user }) => {
             >
               <FaTimes />
             </button>
-
           </div>
 
           {/* User Welcome Card */}
           <div className="mt-6 p-4 rounded-2xl bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100">
-
             <div className="flex items-center gap-3">
-
               <div className="w-11 h-11 rounded-xl bg-green-700 text-white flex items-center justify-center font-bold text-sm shadow-sm">
                 {user ? getInitials() : 'G'}
               </div>
 
               <div className="min-w-0 flex-1">
-
                 <p className="text-xs text-green-700 font-semibold">
                   {user ? 'Welcome back,' : 'Welcome to'}
                 </p>
@@ -166,110 +160,69 @@ const Sidebar = ({ isOpen, closeSidebar, user }) => {
                 <p className="text-[11px] text-gray-500 capitalize mt-0.5">
                   {user?.role || 'Explore ShareBite'}
                 </p>
-
               </div>
-
             </div>
-
           </div>
-
         </div>
 
         {/* NAVIGATION */}
         <nav className="flex-1 overflow-y-auto px-4 py-3">
-
-          {/* General */}
           <SectionTitle>General</SectionTitle>
 
           <div className="space-y-1">
-
             {renderLink('/', FaHome, 'Home')}
 
             {user ? (
               <>
                 {renderLink('/profile', FaUserCircle, 'My Profile')}
-
                 {renderLink('/notifications', FaBell, 'Notifications')}
               </>
             ) : (
               renderLink('/auth', FaUserCircle, 'Login / Sign Up')
             )}
-
           </div>
 
-          {/* Donations */}
           {user && (
             <>
               <SectionTitle>Food Donations</SectionTitle>
 
               <div className="space-y-1">
-
                 {renderLink('/donate', FaPlusCircle, 'Donate Food')}
-
                 {renderLink('/view-donations', FaListAlt, 'View All Donations')}
-
                 {renderLink('/my-donations', FaBoxes, 'My Donations')}
-
               </div>
             </>
           )}
 
-          {/* Dashboards */}
           {user && (
             <>
               <SectionTitle>My Workspace</SectionTitle>
 
               <div className="space-y-1">
-
                 {user.role === 'donor' &&
-                  renderLink(
-                    '/donor-dashboard',
-                    FaUserCircle,
-                    'Donor Dashboard'
-                  )
-                }
+                  renderLink('/donor-dashboard', FaUserCircle, 'Donor Dashboard')}
 
                 {user.role === 'ngo' &&
-                  renderLink(
-                    '/ngo-dashboard',
-                    FaHandshake,
-                    'NGO Dashboard'
-                  )
-                }
+                  renderLink('/ngo-dashboard', FaHandshake, 'NGO Dashboard')}
 
                 {user.role === 'admin' &&
-                  renderLink(
-                    '/admin-dashboard',
-                    FaUserCog,
-                    'Admin Dashboard'
-                  )
-                }
-
+                  renderLink('/admin-dashboard', FaUserCog, 'Admin Dashboard')}
               </div>
             </>
           )}
 
-          {/* Admin Tools */}
           {user?.role === 'admin' && (
             <>
               <SectionTitle>Administration</SectionTitle>
 
               <div className="space-y-1">
-
-                {renderLink(
-                  '/admin/users',
-                  FaUsers,
-                  'User Management'
-                )}
-
+                {renderLink('/admin/users', FaUsers, 'User Management')}
               </div>
             </>
           )}
 
-          {/* Guest Message */}
           {!user && (
             <div className="mt-8 p-4 rounded-2xl bg-orange-50 border border-orange-100">
-
               <div className="flex items-center gap-2 mb-2">
                 <FaLeaf className="text-orange-500" />
                 <p className="text-sm font-bold text-gray-800">
@@ -280,15 +233,12 @@ const Sidebar = ({ isOpen, closeSidebar, user }) => {
               <p className="text-xs text-gray-600 leading-relaxed">
                 Join ShareBite and help connect surplus food with people who need it.
               </p>
-
             </div>
           )}
-
         </nav>
 
         {/* SIDEBAR FOOTER */}
         <div className="p-4 border-t border-gray-100 bg-gray-50/70">
-
           {user && (
             <button
               type="button"
@@ -309,9 +259,7 @@ const Sidebar = ({ isOpen, closeSidebar, user }) => {
               Together against food waste.
             </p>
           </div>
-
         </div>
-
       </aside>
     </>
   );

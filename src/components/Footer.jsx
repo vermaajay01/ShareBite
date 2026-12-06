@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaLeaf, FaHeart, FaArrowUp } from 'react-icons/fa';
+import { FaHeart, FaArrowUp } from 'react-icons/fa';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -15,16 +15,24 @@ const Footer = () => {
 
   return (
     <footer className="mt-auto border-t border-gray-100 bg-white">
-      <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8">
+      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
 
         {/* Main Footer Row */}
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
 
           {/* Brand */}
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-lg text-white">
-              <FaLeaf />
-            </div>
+            <Link
+              to="/"
+              aria-label="ShareBite Home"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+            >
+              <img
+                src="/sharebite-logo.png"
+                alt="ShareBite logo"
+                className="h-full w-full rounded-xl object-contain"
+              />
+            </Link>
 
             <div>
               <Link

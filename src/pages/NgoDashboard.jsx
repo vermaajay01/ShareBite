@@ -39,6 +39,22 @@ const NgoDashboard = ({ user }) => {
           <div className="absolute right-24 -bottom-32 w-64 h-64 rounded-full bg-emerald-600 opacity-30" />
 
           <div className="relative z-10 max-w-3xl">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-16 h-16 rounded-2xl bg-white p-1.5 shadow-md overflow-hidden shrink-0">
+                <img
+                  src="/sharebite-logo.png"
+                  alt="ShareBite logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-xl font-bold">ShareBite</p>
+                <p className="text-sm text-emerald-100">
+                  Share Food. Spread Hope.
+                </p>
+              </div>
+            </div>
+
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-emerald-100 text-sm font-medium mb-6">
               <FaLeaf />
               ShareBite NGO Community
@@ -189,7 +205,11 @@ const NgoDashboard = ({ user }) => {
 
         {/* Closing message */}
         <div className="text-center mt-10">
-          <FaHeart className="inline-block text-emerald-600 mb-3" />
+          <img
+            src="/sharebite-logo.png"
+            alt="ShareBite logo"
+            className="w-12 h-12 object-contain mx-auto mb-3"
+          />
           <p className="text-gray-600 font-medium">
             Together, we can make food sharing meaningful.
           </p>

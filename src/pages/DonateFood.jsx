@@ -18,7 +18,6 @@ import {
   FaStickyNote,
   FaArrowRight,
   FaCheckCircle,
-  FaHandHoldingHeart,
 } from 'react-icons/fa';
 
 const DonateFood = ({ user }) => {
@@ -239,8 +238,12 @@ const DonateFood = ({ user }) => {
       <div className="mx-auto max-w-5xl">
 
         <div className="mb-9 text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-3xl text-emerald-700">
-            <FaHandHoldingHeart />
+          <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 shadow-md shadow-emerald-900/10">
+            <img
+              src="/sharebite-logo.png"
+              alt="ShareBite logo"
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">

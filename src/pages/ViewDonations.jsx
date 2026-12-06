@@ -17,8 +17,6 @@ import {
   FaMapMarkerAlt,
   FaCalendarAlt,
   FaPhoneAlt,
-  FaLeaf,
-  FaHandHoldingHeart,
   FaCheckCircle,
   FaClock,
   FaUtensils,
@@ -309,8 +307,12 @@ const ViewDonations = ({ user }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* Page heading */}
       <div className="text-center mb-10">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 mb-4">
-          <FaHandHoldingHeart className="text-2xl" />
+        <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white p-2 shadow-md shadow-emerald-900/10 mb-4 overflow-hidden">
+          <img
+            src="/sharebite-logo.png"
+            alt="ShareBite logo"
+            className="w-full h-full object-contain"
+          />
         </div>
 
         <p className="text-sm font-semibold tracking-widest uppercase text-emerald-700 mb-2">
@@ -498,8 +500,12 @@ const ViewDonations = ({ user }) => {
       {/* Donation cards */}
       {filteredDonations.length === 0 ? (
         <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center shadow-sm">
-          <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto mb-4">
-            <FaLeaf className="text-2xl" />
+          <div className="w-20 h-20 rounded-2xl bg-white p-2 shadow-md shadow-emerald-900/10 flex items-center justify-center mx-auto mb-4 overflow-hidden">
+            <img
+              src="/sharebite-logo.png"
+              alt="ShareBite logo"
+              className="w-full h-full object-contain"
+            />
           </div>
 
           <h3 className="text-xl font-bold text-gray-900 mb-2">
@@ -661,7 +667,7 @@ const ViewDonations = ({ user }) => {
                           disabled={actionLoading === donation.id}
                           className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-semibold transition"
                         >
-                          <FaHandHoldingHeart />
+                          <FaUtensils />
                           {actionLoading === donation.id
                             ? 'Claiming...'
                             : 'Claim Donation'}

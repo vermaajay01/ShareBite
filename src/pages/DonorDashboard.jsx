@@ -31,12 +31,33 @@ const DonorDashboard = ({ user }) => {
     <div className="min-h-screen bg-gray-50 py-8 sm:py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
 
-        {/* Welcome section */}
+        {/* Welcome Section */}
         <section className="relative overflow-hidden rounded-3xl bg-emerald-800 text-white p-7 sm:p-10 lg:p-12 mb-8">
           <div className="absolute -right-16 -top-20 w-72 h-72 rounded-full bg-emerald-700 opacity-60" />
           <div className="absolute right-24 -bottom-32 w-64 h-64 rounded-full bg-emerald-600 opacity-30" />
 
           <div className="relative z-10 max-w-3xl">
+
+            {/* ShareBite Branding */}
+            <div className="flex items-center gap-3 mb-7">
+              <div className="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-md overflow-hidden">
+                <img
+                  src="/sharebite-logo.png"
+                  alt="ShareBite logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              <div>
+                <p className="text-xl font-extrabold tracking-tight">
+                  Share<span className="text-emerald-200">Bite</span>
+                </p>
+                <p className="text-xs text-emerald-100 font-medium tracking-wide">
+                  Share Food. Spread Hope.
+                </p>
+              </div>
+            </div>
+
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-emerald-100 text-sm font-medium mb-6">
               <FaLeaf />
               ShareBite Community
@@ -73,7 +94,7 @@ const DonorDashboard = ({ user }) => {
           </div>
         </section>
 
-        {/* Mission message */}
+        {/* Mission Message */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
           <div className="bg-white rounded-2xl border border-gray-100 p-5 flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
@@ -112,7 +133,7 @@ const DonorDashboard = ({ user }) => {
           </div>
         </section>
 
-        {/* Quick actions */}
+        {/* Quick Actions */}
         <section className="mb-10">
           <div className="mb-5">
             <p className="text-sm font-semibold text-emerald-700 uppercase tracking-widest">
@@ -179,7 +200,7 @@ const DonorDashboard = ({ user }) => {
           </div>
         </section>
 
-        {/* My donations */}
+        {/* My Donations */}
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
           <div className="mb-6">
             <p className="text-sm font-semibold text-emerald-700 uppercase tracking-widest">
@@ -196,9 +217,16 @@ const DonorDashboard = ({ user }) => {
           <MyDonations user={user} />
         </section>
 
-        {/* Closing message */}
+        {/* Closing Message */}
         <div className="text-center mt-10">
-          <FaHeart className="inline-block text-emerald-600 mb-3" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white border border-emerald-100 shadow-sm p-1 mb-3">
+            <img
+              src="/sharebite-logo.png"
+              alt="ShareBite"
+              className="w-full h-full object-contain"
+            />
+          </div>
+
           <p className="text-gray-600 font-medium">
             Thank you for being part of ShareBite.
           </p>
