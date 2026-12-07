@@ -18,11 +18,15 @@ service cloud.firestore {
 
     function userExists() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+        && exists(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        );
     }
 
     function userRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return get(
+        /databases/$(database)/documents/users/$(request.auth.uid)
+      ).data.role;
     }
 
     function isAdmin() {
@@ -33,12 +37,19 @@ service cloud.firestore {
       return userExists() && userRole() == 'ngo';
     }
 
+    function isVerifiedNgo() {
+      return isNgo()
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.verificationStatus == 'verified';
+    }
+
     function validRole(role) {
       return role in ['donor', 'ngo', 'admin'];
     }
 
     // -------------------------
-    // USERS
+    // USER PROFILES
     // -------------------------
 
     match /users/{userId} {
@@ -46,32 +57,103 @@ service cloud.firestore {
       allow read: if isSelf(userId) || isAdmin();
 
       allow create: if isSelf(userId)
-        && request.resource.data.keys().hasAll(['email', 'role'])
+        && request.resource.data.keys().hasAll([
+          'name', 'email', 'role', 'createdAt'
+        ])
         && request.resource.data.keys().hasOnly([
           'name',
           'email',
           'role',
           'contactInfo',
           'organizationName',
+          'organizationAddress',
+          'registrationNumber',
+          'verificationStatus',
+          'verificationSubmittedAt',
           'createdAt'
         ])
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.role in ['donor', 'ngo'];
+        && (
+          request.resource.data.role == 'donor'
+          ||
+          (
+            request.resource.data.role == 'ngo'
+            && request.resource.data.organizationName is string
+            && request.resource.data.organizationName.size() > 0
+            && request.resource.data.organizationAddress is string
+            && request.resource.data.organizationAddress.size() > 0
+            && request.resource.data.registrationNumber is string
+            && request.resource.data.registrationNumber.size() > 0
+            && request.resource.data.verificationStatus == 'pending'
+            && request.resource.data.keys().hasAll([
+              'organizationName',
+              'organizationAddress',
+              'registrationNumber',
+              'verificationStatus',
+              'verificationSubmittedAt'
+            ])
+          )
+        );
 
       allow update: if (
+
+        // User updates basic profile information
         isSelf(userId)
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'contactInfo', 'organizationName'])
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'name',
+            'contactInfo',
+            'organizationName'
+          ])
+
       ) || (
+
+        // Rejected NGO resubmits verification
+        isSelf(userId)
+        && resource.data.role == 'ngo'
+        && resource.data.verificationStatus == 'rejected'
+        && request.resource.data.verificationStatus == 'pending'
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'organizationName',
+            'organizationAddress',
+            'registrationNumber',
+            'verificationStatus',
+            'verificationSubmittedAt',
+            'verificationReviewedAt',
+            'verificationRejectionReason'
+          ])
+
+      ) || (
+
+        // Admin changes user role
         isAdmin()
         && request.auth.uid != userId
-        && request.resource.data.diff(resource.data).affectedKeys()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
           .hasOnly(['role'])
         && validRole(request.resource.data.role)
+
+      ) || (
+
+        // Admin approves or rejects NGO
+        isAdmin()
+        && request.auth.uid != userId
+        && resource.data.role == 'ngo'
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'verificationStatus',
+            'verificationReviewedAt',
+            'verificationRejectionReason'
+          ])
+        && request.resource.data.verificationStatus
+          in ['verified', 'rejected']
+
       );
 
-      // Admin deletion must also remove the directory entry
-      // in the same Firestore batch.
       allow delete: if isAdmin()
         && request.auth.uid != userId
         && !existsAfter(
@@ -80,17 +162,15 @@ service cloud.firestore {
     }
 
     // -------------------------
-    // NOTIFICATION RECIPIENT DIRECTORY
+    // NOTIFICATION RECIPIENTS
     // -------------------------
 
     match /notificationRecipients/{userId} {
 
-      // Signed-in users can read role-only directory entries.
       allow read: if isSignedIn();
 
-      // New registration: profile and directory must be created
-      // together in one atomic batch.
-      allow create: if isSelf(userId)
+      allow create: if (
+        isSelf(userId)
         && request.resource.data.keys().hasOnly(['uid', 'role'])
         && request.resource.data.keys().hasAll(['uid', 'role'])
         && request.resource.data.uid == userId
@@ -100,9 +180,22 @@ service cloud.firestore {
         )
         && getAfter(
           /databases/$(database)/documents/users/$(userId)
-        ).data.role == request.resource.data.role;
+        ).data.role == request.resource.data.role
+      ) || (
+        isAdmin()
+        && request.auth.uid != userId
+        && request.resource.data.keys().hasOnly(['uid', 'role'])
+        && request.resource.data.keys().hasAll(['uid', 'role'])
+        && request.resource.data.uid == userId
+        && validRole(request.resource.data.role)
+        && existsAfter(
+          /databases/$(database)/documents/users/$(userId)
+        )
+        && getAfter(
+          /databases/$(database)/documents/users/$(userId)
+        ).data.role == request.resource.data.role
+      );
 
-      // Only an admin can synchronize another user's role.
       allow update: if isAdmin()
         && request.auth.uid != userId
         && request.resource.data.keys().hasOnly(['uid', 'role'])
@@ -113,7 +206,6 @@ service cloud.firestore {
           /databases/$(database)/documents/users/$(userId)
         ).data.role == request.resource.data.role;
 
-      // Profile and directory must be deleted together.
       allow delete: if isAdmin()
         && request.auth.uid != userId
         && !existsAfter(
@@ -164,13 +256,14 @@ service cloud.firestore {
 
       allow update: if (
 
-        // Donor edits their available donation.
+        // Donor edits available donation
         isSignedIn()
         && resource.data.donorId == request.auth.uid
         && resource.data.status == 'available'
         && request.resource.data.status == 'available'
         && request.resource.data.donorId == resource.data.donorId
-        && request.resource.data.diff(resource.data).affectedKeys()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
           .hasOnly([
             'foodItem',
             'category',
@@ -183,11 +276,12 @@ service cloud.firestore {
 
       ) || (
 
-        // Admin edits an available donation.
+        // Admin edits available donation
         isAdmin()
         && resource.data.status == 'available'
         && request.resource.data.status == 'available'
-        && request.resource.data.diff(resource.data).affectedKeys()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
           .hasOnly([
             'foodItem',
             'category',
@@ -200,14 +294,15 @@ service cloud.firestore {
 
       ) || (
 
-        // NGO or admin claims an available donation.
+        // Verified NGO or admin claims donation
         isSignedIn()
-        && (isNgo() || isAdmin())
+        && (isVerifiedNgo() || isAdmin())
         && resource.data.status == 'available'
         && resource.data.donorId != request.auth.uid
         && request.resource.data.status == 'claimed'
         && request.resource.data.claimedBy == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
           .hasOnly([
             'status',
             'claimedBy',
@@ -218,13 +313,14 @@ service cloud.firestore {
 
       ) || (
 
-        // Original donor marks a claimed donation collected.
+        // Donor marks claimed donation collected
         isSignedIn()
         && resource.data.donorId == request.auth.uid
         && resource.data.status == 'claimed'
         && request.resource.data.status == 'collected'
         && request.resource.data.collectedBy == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
           .hasOnly([
             'status',
             'collectedBy',
@@ -235,12 +331,13 @@ service cloud.firestore {
 
       ) || (
 
-        // Admin marks a claimed donation collected.
+        // Admin marks donation collected
         isAdmin()
         && resource.data.status == 'claimed'
         && request.resource.data.status == 'collected'
         && request.resource.data.collectedBy == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
           .hasOnly([
             'status',
             'collectedBy',
@@ -288,11 +385,9 @@ service cloud.firestore {
         );
       }
 
-      // Users can only read their own notifications.
       allow read: if isSignedIn()
         && resource.data.userId == request.auth.uid;
 
-      // Create notifications only for valid donation events.
       allow create: if isSignedIn()
         && request.resource.data.keys().hasAll([
           'userId',
@@ -300,67 +395,104 @@ service cloud.firestore {
           'message',
           'read',
           'createdAt',
-          'type',
-          'relatedDonationId'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'userId',
-          'title',
-          'message',
-          'read',
-          'createdAt',
-          'type',
-          'relatedDonationId'
+          'type'
         ])
         && request.resource.data.userId is string
         && request.resource.data.title is string
         && request.resource.data.message is string
         && request.resource.data.read == false
         && request.resource.data.createdAt == request.time
-        && donationExists()
-        && recipientExists()
         && (
 
-          // New donation: notify NGOs and admins.
+          // Existing donation notifications
           (
-            request.resource.data.type == 'new_donation'
-            && donationData().donorId == request.auth.uid
-            && donationData().status == 'available'
-            && recipientRole() in ['ngo', 'admin']
-          )
-
-          ||
-
-          // Claimed donation: notify original donor and admins.
-          (
-            request.resource.data.type == 'donation_claimed'
-            && donationData().status == 'claimed'
-            && donationData().claimedBy == request.auth.uid
+            request.resource.data.keys().hasAll([
+              'relatedDonationId'
+            ])
+            && request.resource.data.keys().hasOnly([
+              'userId',
+              'title',
+              'message',
+              'read',
+              'createdAt',
+              'type',
+              'relatedDonationId'
+            ])
+            && donationExists()
+            && recipientExists()
             && (
-              request.resource.data.userId == donationData().donorId
-              || recipientRole() == 'admin'
+              (
+                request.resource.data.type == 'new_donation'
+                && donationData().donorId == request.auth.uid
+                && donationData().status == 'available'
+                && recipientRole() in ['ngo', 'admin']
+              )
+              ||
+              (
+                request.resource.data.type == 'donation_claimed'
+                && donationData().status == 'claimed'
+                && donationData().claimedBy == request.auth.uid
+                && (
+                  request.resource.data.userId == donationData().donorId
+                  || recipientRole() == 'admin'
+                )
+              )
+              ||
+              (
+                request.resource.data.type == 'donation_collected'
+                && donationData().status == 'collected'
+                && donationData().collectedBy == request.auth.uid
+                && (
+                  request.resource.data.userId == donationData().donorId
+                  || request.resource.data.userId == donationData().claimedBy
+                  || recipientRole() == 'admin'
+                )
+              )
             )
           )
 
           ||
 
-          // Collected donation: notify donor, claimant and admins.
+          // NGO verification notifications created by admin
           (
-            request.resource.data.type == 'donation_collected'
-            && donationData().status == 'collected'
-            && donationData().collectedBy == request.auth.uid
+            isAdmin()
+            && request.auth.uid != request.resource.data.userId
+            && request.resource.data.keys().hasOnly([
+              'userId',
+              'title',
+              'message',
+              'read',
+              'createdAt',
+              'type'
+            ])
+            && existsAfter(
+              /databases/$(database)/documents/users/$(request.resource.data.userId)
+            )
+            && getAfter(
+              /databases/$(database)/documents/users/$(request.resource.data.userId)
+            ).data.role == 'ngo'
             && (
-              request.resource.data.userId == donationData().donorId
-              || request.resource.data.userId == donationData().claimedBy
-              || recipientRole() == 'admin'
+              (
+                request.resource.data.type == 'ngo_verification_approved'
+                && getAfter(
+                  /databases/$(database)/documents/users/$(request.resource.data.userId)
+                ).data.verificationStatus == 'verified'
+              )
+              ||
+              (
+                request.resource.data.type == 'ngo_verification_rejected'
+                && getAfter(
+                  /databases/$(database)/documents/users/$(request.resource.data.userId)
+                ).data.verificationStatus == 'rejected'
+              )
             )
           )
         );
 
-      // Recipients can only mark their own notifications as read.
       allow update: if isSignedIn()
         && resource.data.userId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
           .hasOnly(['read'])
         && request.resource.data.read == true;
 

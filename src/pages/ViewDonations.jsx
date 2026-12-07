@@ -77,6 +77,14 @@ const ViewDonations = ({ user }) => {
   const [filterCategory, setFilterCategory] = useState('all');
   const [sortBy, setSortBy] = useState('createdAt_desc');
 
+  // NGO verification permissions
+  const isVerifiedNgo =
+    user?.role === 'ngo' &&
+    user?.verificationStatus === 'verified';
+
+  const canClaimDonations =
+    user?.role === 'admin' || isVerifiedNgo;
+
   useEffect(() => {
     if (!user) {
       setDonations([]);
@@ -169,8 +177,12 @@ const ViewDonations = ({ user }) => {
       return;
     }
 
-    if (user.role !== 'ngo' && user.role !== 'admin') {
-      setActionError('Only NGOs or admins can claim donations.');
+    if (!canClaimDonations) {
+      setActionError(
+        user.role === 'ngo'
+          ? 'Your NGO must be verified before you can claim donations.'
+          : 'Only verified NGOs or admins can claim donations.'
+      );
       return;
     }
 
@@ -328,6 +340,40 @@ const ViewDonations = ({ user }) => {
           people who need it.
         </p>
       </div>
+
+      {/* NGO verification notice */}
+      {user?.role === 'ngo' && !isVerifiedNgo && (
+        <div className="mb-8 p-5 rounded-2xl border border-amber-200 bg-amber-50">
+          <div className="flex items-start gap-3">
+            <FaExclamationCircle className="text-amber-600 text-xl mt-1 shrink-0" />
+
+            <div>
+              <h2 className="font-bold text-amber-900">
+                NGO Verification Required
+              </h2>
+
+              <p className="text-sm text-amber-800 mt-1">
+                {user?.verificationStatus === 'rejected'
+                  ? 'Your NGO verification was rejected. Please contact the administrator for clarification.'
+                  : 'Your NGO account is awaiting verification. You can browse donations, but claiming donations will be available after approval.'}
+              </p>
+
+              {user?.verificationStatus === 'rejected' &&
+                user?.verificationRejectionReason && (
+                  <p className="text-sm text-amber-900 mt-2">
+                    <strong>Reason:</strong>{' '}
+                    {user.verificationRejectionReason}
+                  </p>
+                )}
+
+              <p className="text-xs text-amber-700 mt-2 font-medium">
+                Status:{' '}
+                {user?.verificationStatus || 'Pending'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
@@ -659,8 +705,9 @@ const ViewDonations = ({ user }) => {
                   )}
 
                   <div className="mt-auto pt-5">
-                    {user?.role === 'ngo' &&
-                      donation.status === 'available' && (
+                    {canClaimDonations &&
+                      donation.status === 'available' &&
+                      user?.uid !== donation.donorId && (
                         <button
                           type="button"
                           onClick={() => handleClaimDonation(donation)}

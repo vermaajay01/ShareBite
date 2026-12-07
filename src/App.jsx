@@ -19,12 +19,10 @@ import {
   FaClipboardList,
 } from 'react-icons/fa';
 
-// Components
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
 
-// Pages
 import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import DonateFood from './pages/DonateFood';
@@ -37,12 +35,14 @@ import UserProfile from './pages/UserProfile';
 import Notifications from './pages/Notifications';
 import UserManagement from './pages/Admin/UserManagement';
 
-// Firebase
 import { auth, db } from './firebase-config';
 import { onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  doc,
+  onSnapshot,
+  setDoc,
+} from 'firebase/firestore';
 
-// Mobile bottom navigation
 function MobileNavigation({ user }) {
   if (!user) return null;
 
@@ -110,7 +110,6 @@ function MobileNavigation({ user }) {
                       isActive ? 'scale-110' : ''
                     } transition-transform`}
                   />
-
                   <span
                     className={`max-w-full truncate text-[10px] ${
                       isActive ? 'font-bold' : 'font-medium'
@@ -118,7 +117,6 @@ function MobileNavigation({ user }) {
                   >
                     {item.label}
                   </span>
-
                   {isActive && (
                     <span className="h-1 w-1 rounded-full bg-emerald-600" />
                   )}
@@ -139,120 +137,143 @@ function App() {
 
   const navigate = useNavigate();
 
-  // Firebase authentication listener
   useEffect(() => {
+    let profileUnsubscribe = null;
     let isActive = true;
     let authCheckId = 0;
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      const currentCheckId = ++authCheckId;
+    const unsubscribeAuth = onAuthStateChanged(
+      auth,
+      async (currentUser) => {
+        const currentCheckId = ++authCheckId;
 
-      const isCurrentCheck = () =>
-        isActive && currentCheckId === authCheckId;
-
-      if (!currentUser) {
-        if (!isCurrentCheck()) return;
-
-        setUser(null);
-
-        if (
-          window.location.pathname !== '/auth' &&
-          window.location.pathname !== '/'
-        ) {
-          navigate('/auth', { replace: true });
+        if (profileUnsubscribe) {
+          profileUnsubscribe();
+          profileUnsubscribe = null;
         }
 
-        setLoading(false);
-        return;
-      }
+        if (!currentUser) {
+          if (!isActive || currentCheckId !== authCheckId) return;
 
-      try {
+          setUser(null);
+          setLoading(false);
+
+          if (
+            window.location.pathname !== '/auth' &&
+            window.location.pathname !== '/'
+          ) {
+            navigate('/auth', { replace: true });
+          }
+
+          return;
+        }
+
+        setLoading(true);
+
         const userDocRef = doc(db, 'users', currentUser.uid);
-        const userDocSnap = await getDoc(userDocRef);
 
-        if (!isCurrentCheck()) return;
+        try {
+          profileUnsubscribe = onSnapshot(
+            userDocRef,
+            async (userDocSnap) => {
+              if (!isActive || currentCheckId !== authCheckId) return;
 
-        let userData;
+              try {
+                let userData;
 
-        if (userDocSnap.exists()) {
-          userData = userDocSnap.data();
-        } else {
-          const defaultName =
-            currentUser.displayName ||
-            currentUser.email?.split('@')[0] ||
-            'User';
+                if (userDocSnap.exists()) {
+                  userData = userDocSnap.data();
+                } else {
+                  const defaultName =
+                    currentUser.displayName ||
+                    currentUser.email?.split('@')[0] ||
+                    'User';
 
-          userData = {
-            email: currentUser.email || '',
-            name: defaultName,
-            role: 'donor',
-            createdAt: new Date().toISOString(),
-          };
+                  userData = {
+                    email: currentUser.email || '',
+                    name: defaultName,
+                    role: 'donor',
+                    createdAt: new Date().toISOString(),
+                  };
 
-          await setDoc(userDocRef, userData);
+                  await setDoc(userDocRef, userData);
+                }
 
-          if (!isCurrentCheck()) return;
+                if (!isActive || currentCheckId !== authCheckId) return;
 
-          console.log(
-            'Created default ShareBite profile:',
-            currentUser.uid
+                const authenticatedUser = {
+                  uid: currentUser.uid,
+                  email: currentUser.email || '',
+                  ...userData,
+                  name:
+                    userData.name ||
+                    currentUser.displayName ||
+                    currentUser.email?.split('@')[0] ||
+                    'User',
+                  role: userData.role || 'donor',
+                  verificationStatus:
+                    userData.verificationStatus || 'pending',
+                  verificationRejectionReason:
+                    userData.verificationRejectionReason || '',
+                };
+
+                setUser(authenticatedUser);
+                setLoading(false);
+
+                if (
+                  window.location.pathname === '/' ||
+                  window.location.pathname === '/auth'
+                ) {
+                  switch (authenticatedUser.role) {
+                    case 'donor':
+                      navigate('/donor-dashboard', { replace: true });
+                      break;
+                    case 'ngo':
+                      navigate('/ngo-dashboard', { replace: true });
+                      break;
+                    case 'admin':
+                      navigate('/admin-dashboard', { replace: true });
+                      break;
+                    default:
+                      navigate('/', { replace: true });
+                  }
+                }
+              } catch (error) {
+                console.error('ShareBite profile processing error:', error);
+                if (isActive && currentCheckId === authCheckId) {
+                  setLoading(false);
+                }
+              }
+            },
+            (error) => {
+              console.error('ShareBite profile listener error:', error);
+
+              if (isActive && currentCheckId === authCheckId) {
+                setUser(null);
+                setLoading(false);
+                navigate('/auth', { replace: true });
+              }
+            }
           );
-        }
+        } catch (error) {
+          console.error('ShareBite authentication/profile error:', error);
 
-        const authenticatedUser = {
-          uid: currentUser.uid,
-          email: currentUser.email || '',
-          name:
-            userData.name ||
-            currentUser.displayName ||
-            currentUser.email?.split('@')[0] ||
-            'User',
-          role: userData.role || 'donor',
-        };
-
-        setUser(authenticatedUser);
-
-        if (
-          window.location.pathname === '/' ||
-          window.location.pathname === '/auth'
-        ) {
-          switch (authenticatedUser.role) {
-            case 'donor':
-              navigate('/donor-dashboard', { replace: true });
-              break;
-
-            case 'ngo':
-              navigate('/ngo-dashboard', { replace: true });
-              break;
-
-            case 'admin':
-              navigate('/admin-dashboard', { replace: true });
-              break;
-
-            default:
-              navigate('/', { replace: true });
+          if (isActive && currentCheckId === authCheckId) {
+            setUser(null);
+            setLoading(false);
+            navigate('/auth', { replace: true });
           }
         }
-      } catch (error) {
-        if (!isCurrentCheck()) return;
-
-        console.error(
-          'ShareBite authentication/profile error:',
-          error
-        );
-
-        setUser(null);
-        navigate('/auth', { replace: true });
-      } finally {
-        if (isCurrentCheck()) {
-          setLoading(false);
-        }
       }
-    });
+    );
 
     return () => {
       isActive = false;
-      unsubscribe();
+      unsubscribeAuth();
+
+      if (profileUnsubscribe) {
+        profileUnsubscribe();
+      }
     };
   }, [navigate]);
 
@@ -264,7 +285,6 @@ function App() {
     setIsSidebarOpen(false);
   };
 
-  // Protected routes
   const ProtectedRoute = ({ children, allowedRoles }) => {
     if (loading) {
       return (
@@ -311,7 +331,6 @@ function App() {
     return React.cloneElement(children, { user });
   };
 
-  // Initial logo-only loading screen
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f7faf7] px-6">
@@ -326,7 +345,6 @@ function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f7faf7]">
-      {/* Desktop sidebar only */}
       <div className="hidden lg:block">
         <Sidebar
           isOpen={isSidebarOpen}
@@ -335,7 +353,6 @@ function App() {
         />
       </div>
 
-      {/* Main layout */}
       <div
         className={`
           flex min-h-screen flex-1 flex-col
@@ -348,18 +365,15 @@ function App() {
           user={user}
         />
 
-        {/* Page content */}
         <main
           className={`mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 ${
             user ? 'pb-28 lg:pb-6' : ''
           }`}
         >
           <Routes>
-            {/* Public routes */}
             <Route path="/" element={<HomePage />} />
             <Route path="/auth" element={<AuthPage />} />
 
-            {/* Donation routes */}
             <Route
               path="/donate"
               element={
@@ -387,7 +401,6 @@ function App() {
               }
             />
 
-            {/* User routes */}
             <Route
               path="/profile"
               element={
@@ -406,7 +419,6 @@ function App() {
               }
             />
 
-            {/* Dashboards */}
             <Route
               path="/donor-dashboard"
               element={
@@ -434,7 +446,6 @@ function App() {
               }
             />
 
-            {/* Admin routes */}
             <Route
               path="/admin/users"
               element={
@@ -444,7 +455,6 @@ function App() {
               }
             />
 
-            {/* 404 */}
             <Route
               path="*"
               element={
@@ -452,15 +462,12 @@ function App() {
                   <h1 className="text-8xl font-extrabold tracking-tight text-emerald-100">
                     404
                   </h1>
-
                   <h2 className="mt-2 text-2xl font-bold text-gray-900">
                     Page Not Found
                   </h2>
-
                   <p className="mt-2 text-gray-500">
                     Sorry, we couldn't find the page you're looking for.
                   </p>
-
                   <button
                     onClick={() => navigate('/')}
                     className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
@@ -478,7 +485,6 @@ function App() {
         </div>
       </div>
 
-      {/* Mobile bottom navigation */}
       <MobileNavigation user={user} />
     </div>
   );

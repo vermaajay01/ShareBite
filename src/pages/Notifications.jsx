@@ -131,7 +131,6 @@ const Notifications = ({ user }) => {
     setSuccess('');
 
     try {
-      // Firestore supports a maximum of 500 writes per batch.
       for (let i = 0; i < unreadNotifications.length; i += 500) {
         const batch = writeBatch(db);
         const chunk = unreadNotifications.slice(i, i + 500);
@@ -157,8 +156,12 @@ const Notifications = ({ user }) => {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center">
-        <div className="h-11 w-11 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-700" />
-        <p className="mt-4 text-sm font-medium text-gray-500">
+        <img
+          src="/sharebite-logo.png"
+          alt="ShareBite"
+          className="mb-5 h-20 w-20 object-contain"
+        />
+        <p className="text-sm font-medium text-gray-500">
           Loading notifications...
         </p>
       </div>
@@ -169,21 +172,30 @@ const Notifications = ({ user }) => {
     <div className="min-h-screen bg-[#f7f9f7] px-4 py-7 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-4xl">
 
-        {/* Heading */}
         <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-700">
-              <FaLeaf />
-              ShareBite Updates
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-gray-100 bg-white p-2 shadow-sm">
+              <img
+                src="/sharebite-logo.png"
+                alt="ShareBite logo"
+                className="h-full w-full object-contain"
+              />
             </div>
 
-            <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-              Notifications
-            </h1>
+            <div>
+              <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                <FaLeaf />
+                ShareBite Updates
+              </div>
 
-            <p className="mt-2 text-sm text-gray-500">
-              Stay updated on your ShareBite activity.
-            </p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+                Notifications
+              </h1>
+
+              <p className="mt-1 text-sm text-gray-500">
+                Stay updated on your ShareBite activity.
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
@@ -199,7 +211,6 @@ const Notifications = ({ user }) => {
           </div>
         </div>
 
-        {/* Summary */}
         <div className="mb-6 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
@@ -226,7 +237,6 @@ const Notifications = ({ user }) => {
           </div>
         </div>
 
-        {/* Messages */}
         {error && (
           <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
             <FaExclamationCircle className="mt-0.5 shrink-0" />
@@ -241,7 +251,6 @@ const Notifications = ({ user }) => {
           </div>
         )}
 
-        {/* Notification list */}
         <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
           <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:p-6">
             <div>
@@ -268,9 +277,11 @@ const Notifications = ({ user }) => {
 
           {notifications.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
-                <FaBell className="text-2xl" />
-              </div>
+              <img
+                src="/sharebite-logo.png"
+                alt="ShareBite logo"
+                className="mx-auto mb-5 h-16 w-16 object-contain"
+              />
 
               <h3 className="text-lg font-bold text-gray-900">
                 You're all caught up!
