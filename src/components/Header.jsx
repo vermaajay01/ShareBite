@@ -14,16 +14,13 @@ const Header = ({ toggleSidebar, user }) => {
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [notificationError, setNotificationError] = useState(false);
 
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
-  // Listen to unread notifications for the logged-in user.
   useEffect(() => {
     if (!user?.uid) {
       setUnreadCount(0);
-      setNotificationError(false);
       return;
     }
 
@@ -35,21 +32,16 @@ const Header = ({ toggleSidebar, user }) => {
 
     const unsubscribe = onSnapshot(
       notificationsQuery,
-      (snapshot) => {
-        setUnreadCount(snapshot.size);
-        setNotificationError(false);
-      },
+      (snapshot) => setUnreadCount(snapshot.size),
       (error) => {
-        console.error('Unable to fetch unread notifications:', error);
+        console.error('Notification error:', error);
         setUnreadCount(0);
-        setNotificationError(true);
       }
     );
 
     return () => unsubscribe();
   }, [user?.uid]);
 
-  // Close account menu when clicking outside.
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
@@ -60,12 +52,20 @@ const Header = ({ toggleSidebar, user }) => {
       }
     };
 
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setShowAccountMenu(false);
+      }
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
     };
   }, []);
 
@@ -78,17 +78,17 @@ const Header = ({ toggleSidebar, user }) => {
       setShowAccountMenu(false);
       navigate('/auth', { replace: true });
     } catch (error) {
-      console.error('Error signing out:', error);
-      alert('Failed to log out. Please try again.');
+      console.error('Logout error:', error);
+      alert('Unable to sign out. Please try again.');
     } finally {
       setLoggingOut(false);
     }
   };
 
   const getInitials = () => {
-    if (!user) return 'U';
+    const name = user?.name || user?.email || 'User';
 
-    return (user.name || user.email || 'User')
+    return name
       .split(/[\s@.]+/)
       .filter(Boolean)
       .slice(0, 2)
@@ -100,28 +100,31 @@ const Header = ({ toggleSidebar, user }) => {
     ? user.role === 'admin'
       ? '/admin-dashboard'
       : user.role === 'ngo'
-      ? '/ngo-dashboard'
-      : '/donor-dashboard'
+        ? '/ngo-dashboard'
+        : '/donor-dashboard'
     : '/';
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-gray-100 bg-white">
-      <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:h-[72px] lg:px-8">
+    <header className="sticky top-0 z-40 w-full border-b border-[#e8eee9] bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between px-3 sm:h-16 sm:px-6 lg:h-[72px] lg:px-8">
 
-        {/* LEFT: BRAND */}
-        <div className="flex items-center gap-4">
+        {/* Brand */}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+
           {user && (
             <button
               type="button"
               onClick={toggleSidebar}
-              aria-label="Toggle sidebar"
-              className="hidden h-10 w-10 items-center justify-center rounded-xl text-gray-500 transition hover:bg-green-50 hover:text-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 lg:flex"
+              aria-label="Open sidebar"
+              title="Menu"
+              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gray-600 transition hover:bg-[#edf5ef] hover:text-[#16834b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834b] lg:flex"
             >
               <svg
-                className="h-6 w-6"
+                className="h-5 w-5"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -135,90 +138,94 @@ const Header = ({ toggleSidebar, user }) => {
 
           <Link
             to={dashboardPath}
-            className="flex items-center gap-2.5"
+            className="flex min-w-0 items-center gap-2"
             aria-label="ShareBite Home"
           >
             <img
               src="/sharebite-logo.png"
-              alt="ShareBite logo"
-              className="h-11 w-11 rounded-lg object-contain sm:h-12 sm:w-12"
+              alt="ShareBite"
+              className="h-8 w-8 shrink-0 object-contain sm:h-10 sm:w-10"
             />
 
-            <div>
-              <span className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-                Share<span className="text-green-700">Bite</span>
-              </span>
-              <p className="hidden text-[10px] font-medium uppercase tracking-wider text-gray-400 sm:block">
+            <div className="min-w-0">
+              <p className="text-[17px] font-extrabold tracking-tight text-[#26352e] sm:text-xl">
+                Share<span className="text-[#16834b]">Bite</span>
+              </p>
+
+              <p className="hidden text-[10px] font-medium tracking-wide text-gray-400 sm:block">
                 Share Food. Spread Hope.
               </p>
             </div>
           </Link>
         </div>
 
-        {/* RIGHT: NOTIFICATIONS AND ACCOUNT */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Right actions */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           {user ? (
             <>
-              {/* Notification Bell */}
+              {/* Notifications */}
               <Link
                 to="/notifications"
-                aria-label={
-                  notificationError
-                    ? 'Notifications (count unavailable)'
-                    : `Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`
-                }
+                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
                 title="Notifications"
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 transition hover:bg-green-50 hover:text-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl text-gray-600 transition hover:bg-[#edf5ef] hover:text-[#16834b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834b]"
               >
                 <svg
                   className="h-5 w-5"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="1.8"
+                    strokeWidth="1.7"
                     d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 004 0"
                   />
                 </svg>
 
                 {unreadCount > 0 && (
-                  <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[9px] font-bold leading-none text-white">
+                  <span className="absolute right-1 top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[9px] font-bold text-white">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </Link>
 
-              {/* Account Menu */}
+              {/* Account menu */}
               <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
-                  onClick={() => setShowAccountMenu((previous) => !previous)}
+                  onClick={() =>
+                    setShowAccountMenu((previous) => !previous)
+                  }
                   aria-expanded={showAccountMenu}
                   aria-haspopup="true"
                   aria-label="Open account menu"
-                  className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500 sm:gap-3 sm:px-2"
+                  className="flex min-h-10 items-center gap-2 rounded-xl p-1.5 transition hover:bg-[#f5f8f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16834b] sm:px-2"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-green-100 text-sm font-bold text-green-800">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e8f3eb] text-xs font-bold text-[#16834b] sm:h-9 sm:w-9 sm:text-sm">
                     {getInitials()}
                   </div>
 
                   <div className="hidden text-left sm:block">
-                    <p className="max-w-[130px] truncate text-sm font-semibold text-gray-800">
-                      {user.name || 'Welcome User'}
+                    <p className="max-w-[120px] truncate text-sm font-semibold text-[#26352e]">
+                      {user.name || 'Welcome'}
                     </p>
-                    <p className="text-xs capitalize text-gray-500">
+
+                    <p className="text-[11px] capitalize text-gray-500">
                       {user.role || 'Member'}
                     </p>
                   </div>
 
                   <svg
-                    className={`hidden h-4 w-4 text-gray-400 transition-transform sm:block ${showAccountMenu ? 'rotate-180' : ''}`}
+                    className={`hidden h-4 w-4 text-gray-400 transition-transform sm:block ${
+                      showAccountMenu ? 'rotate-180' : ''
+                    }`}
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
+                    aria-hidden="true"
                   >
                     <path
                       strokeLinecap="round"
@@ -230,15 +237,18 @@ const Header = ({ toggleSidebar, user }) => {
                 </button>
 
                 {showAccountMenu && (
-                  <div className="absolute right-0 top-full z-50 mt-3 w-[min(280px,calc(100vw-24px))] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl">
-                    <div className="border-b border-gray-100 px-4 py-4">
-                      <p className="truncate text-sm font-bold text-gray-900">
+                  <div className="absolute right-0 top-full z-50 mt-2 w-[min(260px,calc(100vw-20px))] overflow-hidden rounded-2xl border border-[#e8eee9] bg-white shadow-xl">
+
+                    <div className="border-b border-[#edf1ed] px-4 py-3">
+                      <p className="truncate text-sm font-bold text-[#26352e]">
                         {user.name || 'User'}
                       </p>
+
                       <p className="mt-1 truncate text-xs text-gray-500">
-                        {user.email || 'No email available'}
+                        {user.email || ''}
                       </p>
-                      <span className="mt-3 inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-semibold capitalize text-green-700">
+
+                      <span className="mt-2 inline-flex rounded-full bg-[#edf5ef] px-3 py-1 text-xs font-semibold capitalize text-[#16834b]">
                         {user.role || 'Member'}
                       </span>
                     </div>
@@ -247,13 +257,14 @@ const Header = ({ toggleSidebar, user }) => {
                       <Link
                         to="/profile"
                         onClick={() => setShowAccountMenu(false)}
-                        className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-700 transition hover:bg-green-50 hover:text-green-800"
+                        className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-gray-700 transition hover:bg-[#f0f6f1] hover:text-[#16834b]"
                       >
                         <svg
                           className="h-5 w-5"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
+                          aria-hidden="true"
                         >
                           <path
                             strokeLinecap="round"
@@ -269,13 +280,14 @@ const Header = ({ toggleSidebar, user }) => {
                         type="button"
                         onClick={handleLogout}
                         disabled={loggingOut}
-                        className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                       >
                         <svg
                           className="h-5 w-5"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
+                          aria-hidden="true"
                         >
                           <path
                             strokeLinecap="round"
@@ -284,6 +296,7 @@ const Header = ({ toggleSidebar, user }) => {
                             d="M15 17l5-5m0 0l-5-5m5 5H9m4 5v1a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h6a2 2 0 012 2v1"
                           />
                         </svg>
+
                         {loggingOut ? 'Signing out...' : 'Sign Out'}
                       </button>
                     </div>
@@ -294,7 +307,7 @@ const Header = ({ toggleSidebar, user }) => {
           ) : (
             <Link
               to="/auth"
-              className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800"
+              className="rounded-xl bg-[#16834b] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#11663b] sm:px-4 sm:text-sm"
             >
               Login / Sign Up
             </Link>

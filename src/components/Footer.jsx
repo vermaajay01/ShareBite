@@ -15,69 +15,48 @@ const Footer = () => {
 
   return (
     <footer className="mt-auto border-t border-gray-100 bg-white">
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
 
-        {/* Main Footer Row */}
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
-          {/* Brand */}
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              aria-label="ShareBite Home"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
-            >
-              <img
-                src="/sharebite-logo.png"
-                alt="ShareBite logo"
-                className="h-full w-full rounded-xl object-contain"
-              />
-            </Link>
+          <Link
+            to="/"
+            aria-label="ShareBite Home"
+            className="flex items-center gap-2.5"
+          >
+            <img
+              src="/sharebite-logo.png"
+              alt="ShareBite"
+              className="h-9 w-9 shrink-0 object-contain"
+            />
 
             <div>
-              <Link
-                to="/"
-                className="text-xl font-extrabold tracking-tight text-gray-900"
-              >
-                Share<span className="text-emerald-600">Bite</span>
-              </Link>
-
-              <p className="mt-0.5 text-xs text-gray-500">
+              <p className="text-base font-bold text-gray-900">
+                Share<span className="text-[#16834b]">Bite</span>
+              </p>
+              <p className="text-[11px] text-gray-500">
                 Share Food. Spread Hope.
               </p>
             </div>
-          </div>
+          </Link>
 
-          {/* Navigation */}
           <nav
             aria-label="Footer navigation"
-            className="flex flex-wrap items-center gap-x-6 gap-y-3"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2"
           >
-            <Link
-              to="/"
-              className="text-sm text-gray-500 transition hover:text-emerald-600"
-            >
+            <Link to="/" className="text-xs text-gray-500 hover:text-[#16834b]">
               Home
             </Link>
 
-            <Link
-              to="/view-donations"
-              className="text-sm text-gray-500 transition hover:text-emerald-600"
-            >
+            <Link to="/view-donations" className="text-xs text-gray-500 hover:text-[#16834b]">
               Explore Food
             </Link>
 
-            <Link
-              to="/donate"
-              className="text-sm text-gray-500 transition hover:text-emerald-600"
-            >
+            <Link to="/donate" className="text-xs text-gray-500 hover:text-[#16834b]">
               Donate
             </Link>
 
-            <Link
-              to="/auth"
-              className="text-sm text-gray-500 transition hover:text-emerald-600"
-            >
+            <Link to="/auth" className="text-xs text-gray-500 hover:text-[#16834b]">
               Join Us
             </Link>
 
@@ -85,30 +64,28 @@ const Footer = () => {
               href="https://sdgs.un.org/goals/goal2"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-gray-500 transition hover:text-emerald-600"
+              className="text-xs text-gray-500 hover:text-[#16834b]"
             >
               Zero Hunger ↗
             </a>
           </nav>
 
-          {/* Back to Top */}
           <button
             type="button"
             onClick={scrollToTop}
             aria-label="Back to top"
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white md:flex"
+            className="hidden h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-[#16834b] hover:bg-[#16834b] hover:text-white md:flex"
           >
-            <FaArrowUp className="text-sm" />
+            <FaArrowUp />
           </button>
         </div>
 
-        {/* Bottom Row */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-gray-100 pt-5 text-center sm:flex-row sm:text-left">
-          <p className="text-xs text-gray-500">
+        <div className="mt-4 flex flex-col items-center justify-between gap-2 border-t border-gray-100 pt-3 text-center sm:flex-row sm:text-left">
+          <p className="text-[11px] text-gray-500">
             © {currentYear} ShareBite. All rights reserved.
           </p>
 
-          <p className="flex items-center gap-1.5 text-xs text-gray-500">
+          <p className="flex items-center gap-1 text-[11px] text-gray-500">
             Made with <FaHeart className="text-red-400" /> for a better tomorrow.
           </p>
         </div>

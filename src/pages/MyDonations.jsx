@@ -1,5 +1,6 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { db } from '../firebase-config';
 import {
   collection,
@@ -8,11 +9,9 @@ import {
   orderBy,
   onSnapshot,
   doc,
-  updateDoc,
-  deleteDoc,
+  runTransaction,
 } from 'firebase/firestore';
 import {
-  FaLeaf,
   FaUtensils,
   FaCalendarAlt,
   FaMapMarkerAlt,
@@ -25,6 +24,7 @@ import {
   FaExclamationCircle,
   FaSave,
   FaArrowLeft,
+  FaLeaf,
 } from 'react-icons/fa';
 
 const categoryOptions = [
@@ -37,14 +37,37 @@ const categoryOptions = [
   { value: 'other', label: 'Other' },
 ];
 
+const quantityUnits = [
+  'kg',
+  'grams',
+  'litres',
+  'ml',
+  'pieces',
+  'packets',
+  'boxes',
+  'servings',
+  'plates',
+  'bottles',
+];
+
 const initialFormData = {
   foodItem: '',
   category: '',
   quantity: '',
+  quantityUnit: '',
   expiryDate: '',
   pickupLocation: '',
   contactInfo: '',
   notes: '',
+};
+
+const getLocalDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
 };
 
 const formatDate = (value) => {
@@ -58,7 +81,13 @@ const formatDate = (value) => {
 
     if (Number.isNaN(date.getTime())) return 'Not available';
 
-    return date.toLocaleString();
+    return date.toLocaleString(undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
   } catch {
     return 'Not available';
   }
@@ -78,24 +107,64 @@ const formatExpiryDate = (value) => {
   });
 };
 
-const getCategoryLabel = (category) => {
-  return (
-    categoryOptions.find((item) => item.value === category)?.label ||
-    category ||
-    'Other'
-  );
+const formatQuantity = (donation) => {
+  if (
+    donation.quantity === undefined ||
+    donation.quantity === null ||
+    donation.quantity === ''
+  ) {
+    return 'Not specified';
+  }
+
+  const quantity = String(donation.quantity).trim();
+  const unit = donation.quantityUnit;
+
+  if (!unit || quantity.toLowerCase().includes(String(unit).toLowerCase())) {
+    return quantity;
+  }
+
+  return `${quantity} ${unit}`;
 };
+
+// Supports older records where quantity and unit were stored together,
+// such as "10 kg".
+const parseQuantity = (quantity, quantityUnit = '') => {
+  const value = String(quantity ?? '').trim();
+
+  if (!value) {
+    return { quantity: '', quantityUnit };
+  }
+
+  const match = value.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
+
+  if (match) {
+    return {
+      quantity: match[1],
+      quantityUnit: quantityUnit || match[2].trim(),
+    };
+  }
+
+  return {
+    quantity: value,
+    quantityUnit,
+  };
+};
+
+const getCategoryLabel = (category) =>
+  categoryOptions.find((item) => item.value === category)?.label ||
+  category ||
+  'Other';
 
 const getStatusStyle = (status) => {
   switch (status) {
     case 'available':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      return 'border-emerald-100 bg-emerald-50 text-emerald-700';
     case 'claimed':
-      return 'bg-blue-50 text-blue-700 border-blue-200';
+      return 'border-blue-100 bg-blue-50 text-blue-700';
     case 'collected':
-      return 'bg-gray-100 text-gray-600 border-gray-200';
+      return 'border-gray-200 bg-gray-100 text-gray-600';
     default:
-      return 'bg-gray-100 text-gray-600 border-gray-200';
+      return 'border-gray-200 bg-gray-100 text-gray-600';
   }
 };
 
@@ -116,7 +185,7 @@ const MyDonations = ({ user }) => {
       setDonations([]);
       setLoading(false);
       setError('Please log in to view your donations.');
-      return;
+      return undefined;
     }
 
     setLoading(true);
@@ -131,20 +200,23 @@ const MyDonations = ({ user }) => {
     const unsubscribe = onSnapshot(
       donationsQuery,
       (snapshot) => {
-        const donationsData = snapshot.docs.map((donationDoc) => ({
-          id: donationDoc.id,
-          ...donationDoc.data(),
-        }));
+        setDonations(
+          snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data(),
+          }))
+        );
 
-        setDonations(donationsData);
         setLoading(false);
         setError('');
       },
       (err) => {
         console.error('Error fetching my donations:', err);
+
         setError(
           'Unable to load your donations. Please check your connection and Firebase permissions.'
         );
+
         setLoading(false);
       }
     );
@@ -157,24 +229,27 @@ const MyDonations = ({ user }) => {
     setSuccess('');
     setEditingDonationId(donation.id);
 
+    const parsedQuantity = parseQuantity(
+      donation.quantity,
+      donation.quantityUnit || ''
+    );
+
     setFormData({
       foodItem: donation.foodItem || '',
       category: donation.category || '',
-      quantity: donation.quantity || '',
+      quantity: parsedQuantity.quantity,
+      quantityUnit: parsedQuantity.quantityUnit,
       expiryDate: donation.expiryDate || '',
       pickupLocation: donation.pickupLocation || '',
       contactInfo: donation.contactInfo || '',
       notes: donation.notes || '',
     });
 
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
+  const handleInputChange = (event) => {
+    const { name, value } = event.target;
 
     setFormData((previous) => ({
       ...previous,
@@ -188,8 +263,8 @@ const MyDonations = ({ user }) => {
     setError('');
   };
 
-  const handleSaveEdit = async (e) => {
-    e.preventDefault();
+  const handleSaveEdit = async (event) => {
+    event.preventDefault();
 
     if (!user?.uid || !editingDonationId) {
       setError('You must be logged in to edit donations.');
@@ -213,7 +288,7 @@ const MyDonations = ({ user }) => {
     if (
       !formData.foodItem.trim() ||
       !formData.category ||
-      !formData.quantity.trim() ||
+      !String(formData.quantity).trim() ||
       !formData.expiryDate ||
       !formData.pickupLocation.trim() ||
       !formData.contactInfo.trim()
@@ -222,8 +297,19 @@ const MyDonations = ({ user }) => {
       return;
     }
 
-    if (formData.expiryDate < new Date().toLocaleDateString('en-CA')) {
+    if (formData.expiryDate < getLocalDate()) {
       setError('Expiry date cannot be in the past.');
+      return;
+    }
+
+    const numericQuantity = Number(formData.quantity);
+
+    if (
+      !String(formData.quantity).trim() ||
+      !Number.isFinite(numericQuantity) ||
+      numericQuantity <= 0
+    ) {
+      setError('Please enter a valid quantity greater than zero.');
       return;
     }
 
@@ -232,14 +318,34 @@ const MyDonations = ({ user }) => {
     setSuccess('');
 
     try {
-      await updateDoc(doc(db, 'donations', editingDonationId), {
-        foodItem: formData.foodItem.trim(),
-        category: formData.category,
-        quantity: formData.quantity.trim(),
-        expiryDate: formData.expiryDate,
-        pickupLocation: formData.pickupLocation.trim(),
-        contactInfo: formData.contactInfo.trim(),
-        notes: formData.notes.trim(),
+      await runTransaction(db, async (transaction) => {
+        const donationRef = doc(db, 'donations', editingDonationId);
+        const donationSnapshot = await transaction.get(donationRef);
+
+        if (!donationSnapshot.exists()) {
+          throw new Error('This donation no longer exists.');
+        }
+
+        const latestDonation = donationSnapshot.data();
+
+        if (latestDonation.donorId !== user.uid) {
+          throw new Error('You are not authorized to edit this donation.');
+        }
+
+        if (latestDonation.status !== 'available') {
+          throw new Error('Only available donations can be edited.');
+        }
+
+        transaction.update(donationRef, {
+          foodItem: formData.foodItem.trim(),
+          category: formData.category,
+          quantity: numericQuantity,
+          quantityUnit: formData.quantityUnit,
+          expiryDate: formData.expiryDate,
+          pickupLocation: formData.pickupLocation.trim(),
+          contactInfo: formData.contactInfo.trim(),
+          notes: formData.notes.trim(),
+        });
       });
 
       setEditingDonationId(null);
@@ -247,8 +353,12 @@ const MyDonations = ({ user }) => {
       setSuccess('Your donation has been updated successfully.');
     } catch (err) {
       console.error('Error updating donation:', err);
+
       setError(
-        'Could not update your donation. Please check your Firebase permissions and try again.'
+        err.message?.includes('donation') ||
+          err.message?.includes('authorized')
+          ? err.message
+          : 'Could not update your donation. Please check your Firebase permissions and try again.'
       );
     } finally {
       setSaving(false);
@@ -271,28 +381,54 @@ const MyDonations = ({ user }) => {
       return;
     }
 
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this donation? This action cannot be undone.'
-    );
-
-    if (!confirmed) return;
+    if (
+      !window.confirm(
+        'Are you sure you want to delete this donation? This action cannot be undone.'
+      )
+    ) {
+      return;
+    }
 
     setActionLoading(donation.id);
     setError('');
     setSuccess('');
 
     try {
-      await deleteDoc(doc(db, 'donations', donation.id));
+      await runTransaction(db, async (transaction) => {
+        const donationRef = doc(db, 'donations', donation.id);
+        const donationSnapshot = await transaction.get(donationRef);
+
+        if (!donationSnapshot.exists()) {
+          throw new Error('This donation no longer exists.');
+        }
+
+        const latestDonation = donationSnapshot.data();
+
+        if (latestDonation.donorId !== user.uid) {
+          throw new Error('You are not authorized to delete this donation.');
+        }
+
+        if (latestDonation.status !== 'available') {
+          throw new Error('Only available donations can be deleted.');
+        }
+
+        transaction.delete(donationRef);
+      });
 
       if (editingDonationId === donation.id) {
-        handleCancelEdit();
+        setEditingDonationId(null);
+        setFormData(initialFormData);
       }
 
       setSuccess('Your donation has been deleted successfully.');
     } catch (err) {
       console.error('Error deleting donation:', err);
+
       setError(
-        'Could not delete your donation. Please check your Firebase permissions and try again.'
+        err.message?.includes('donation') ||
+          err.message?.includes('authorized')
+          ? err.message
+          : 'Could not delete your donation. Please check your Firebase permissions and try again.'
       );
     } finally {
       setActionLoading(null);
@@ -315,58 +451,59 @@ const MyDonations = ({ user }) => {
       return;
     }
 
-    const confirmed = window.confirm(
-      'Are you sure you want to mark this donation as collected?'
-    );
-
-    if (!confirmed) return;
+    if (
+      !window.confirm(
+        'Are you sure you want to mark this donation as collected?'
+      )
+    ) {
+      return;
+    }
 
     setActionLoading(donation.id);
     setError('');
     setSuccess('');
 
     try {
-      await updateDoc(doc(db, 'donations', donation.id), {
-        status: 'collected',
-        collectedBy: user.uid,
-        collectedByEmail: user.email || '',
-        collectedByName: user.name || user.displayName || 'Donor',
-        collectedAt: new Date().toISOString(),
+      await runTransaction(db, async (transaction) => {
+        const donationRef = doc(db, 'donations', donation.id);
+        const donationSnapshot = await transaction.get(donationRef);
+
+        if (!donationSnapshot.exists()) {
+          throw new Error('This donation no longer exists.');
+        }
+
+        const latestDonation = donationSnapshot.data();
+
+        if (latestDonation.donorId !== user.uid) {
+          throw new Error('Only the donor can mark this donation as collected.');
+        }
+
+        if (latestDonation.status !== 'claimed') {
+          throw new Error('Only claimed donations can be marked as collected.');
+        }
+
+        transaction.update(donationRef, {
+          status: 'collected',
+          collectedBy: user.uid,
+          collectedByEmail: user.email || '',
+          collectedByName: user.name || user.displayName || 'Donor',
+          collectedAt: new Date().toISOString(),
+        });
       });
 
       setSuccess('Donation successfully marked as collected.');
     } catch (err) {
       console.error('Error marking donation as collected:', err);
+
       setError(
-        'Could not update the donation. Please check your Firebase permissions and try again.'
+        err.message?.includes('donation') || err.message?.includes('Only')
+          ? err.message
+          : 'Could not update the donation. Please check your Firebase permissions and try again.'
       );
     } finally {
       setActionLoading(null);
     }
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center">
-        <div className="w-12 h-12 border-4 border-emerald-100 border-t-emerald-600 rounded-full animate-spin" />
-        <p className="mt-4 text-gray-500 font-medium">
-          Loading your donations...
-        </p>
-      </div>
-    );
-  }
-
-  if (error && donations.length === 0) {
-    return (
-      <div className="max-w-2xl mx-auto mt-12 p-8 bg-white rounded-2xl border border-red-100 text-center shadow-sm">
-        <FaExclamationCircle className="text-red-500 text-3xl mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-gray-800 mb-2">
-          Unable to load donations
-        </h2>
-        <p className="text-gray-600">{error}</p>
-      </div>
-    );
-  }
 
   const availableCount = donations.filter(
     (item) => item.status === 'available'
@@ -380,103 +517,103 @@ const MyDonations = ({ user }) => {
     (item) => item.status === 'collected'
   ).length;
 
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] flex-col items-center justify-center px-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
+        <p className="mt-3 text-sm font-medium text-gray-500">
+          Loading your donations...
+        </p>
+      </div>
+    );
+  }
+
+  if (error && donations.length === 0) {
+    return (
+      <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-red-100 bg-white p-6 text-center shadow-sm">
+        <FaExclamationCircle className="mx-auto mb-3 text-2xl text-red-500" />
+        <h2 className="font-bold text-gray-900">Unable to load donations</h2>
+        <p className="mt-2 text-sm text-gray-600">{error}</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      {/* Page heading */}
-      <div className="text-center mb-10">
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white p-2 shadow-md shadow-emerald-900/10 mb-4 overflow-hidden">
-          <img
-            src="/sharebite-logo.png"
-            alt="ShareBite logo"
-            className="w-full h-full object-contain"
-          />
-        </div>
-
-        <p className="text-sm font-semibold tracking-widest uppercase text-emerald-700 mb-2">
-          Your Contribution Matters
+    <main className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
+      <header className="mb-5">
+        <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+          Your contribution matters
         </p>
 
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">
-          My Donations
-        </h1>
-
-        <p className="mt-3 max-w-2xl mx-auto text-gray-500">
-          Manage your shared food, track its progress, and see the difference
-          your generosity can make.
-        </p>
-      </div>
-
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <FaUtensils />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Total Donations</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {donations.length}
-              </p>
-            </div>
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+              My Donations
+            </h1>
+            <p className="mt-1 text-sm text-gray-500">
+              Manage your listings and track their progress.
+            </p>
           </div>
+
+          <Link
+            to="/donate"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 sm:px-4 sm:text-sm"
+          >
+            <FaLeaf />
+            Donate food
+          </Link>
+        </div>
+      </header>
+
+      <section className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-4">
+          <FaUtensils className="mb-2 text-emerald-600" />
+          <p className="text-xl font-extrabold text-gray-900 sm:text-2xl">
+            {donations.length}
+          </p>
+          <p className="text-[11px] text-gray-500 sm:text-xs">Total</p>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
-              <FaLeaf />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Available</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {availableCount}
-              </p>
-            </div>
-          </div>
+        <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-4">
+          <FaLeaf className="mb-2 text-emerald-600" />
+          <p className="text-xl font-extrabold text-gray-900 sm:text-2xl">
+            {availableCount}
+          </p>
+          <p className="text-[11px] text-gray-500 sm:text-xs">Available</p>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-              <FaClock />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Claimed</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {claimedCount}
-              </p>
-            </div>
-          </div>
+        <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-4">
+          <FaClock className="mb-2 text-blue-600" />
+          <p className="text-xl font-extrabold text-gray-900 sm:text-2xl">
+            {claimedCount}
+          </p>
+          <p className="text-[11px] text-gray-500 sm:text-xs">Claimed</p>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center">
-              <FaCheckCircle />
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Collected</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {collectedCount}
-              </p>
-            </div>
-          </div>
+        <div className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:p-4">
+          <FaCheckCircle className="mb-2 text-gray-500" />
+          <p className="text-xl font-extrabold text-gray-900 sm:text-2xl">
+            {collectedCount}
+          </p>
+          <p className="text-[11px] text-gray-500 sm:text-xs">Collected</p>
         </div>
-      </div>
+      </section>
 
-      {/* Feedback messages */}
       {error && (
-        <div className="flex items-start justify-between gap-3 mb-6 p-4 rounded-xl bg-red-50 border border-red-100 text-red-700">
+        <div
+          role="alert"
+          className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700"
+        >
           <div className="flex items-start gap-2">
-            <FaExclamationCircle className="mt-1 shrink-0" />
-            <p className="text-sm">{error}</p>
+            <FaExclamationCircle className="mt-0.5 shrink-0" />
+            <p>{error}</p>
           </div>
+
           <button
             type="button"
             onClick={() => setError('')}
             aria-label="Dismiss error"
-            className="text-red-500 hover:text-red-700"
+            className="p-1"
           >
             <FaTimes />
           </button>
@@ -484,32 +621,35 @@ const MyDonations = ({ user }) => {
       )}
 
       {success && (
-        <div className="flex items-start justify-between gap-3 mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800">
+        <div
+          role="status"
+          className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-800"
+        >
           <div className="flex items-start gap-2">
-            <FaCheckCircle className="mt-1 shrink-0" />
-            <p className="text-sm">{success}</p>
+            <FaCheckCircle className="mt-0.5 shrink-0" />
+            <p>{success}</p>
           </div>
+
           <button
             type="button"
             onClick={() => setSuccess('')}
             aria-label="Dismiss success message"
-            className="text-emerald-600 hover:text-emerald-800"
+            className="p-1"
           >
             <FaTimes />
           </button>
         </div>
       )}
 
-      {/* Edit form */}
       {editingDonationId && (
-        <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm p-5 sm:p-7 mb-8">
-          <div className="flex items-center justify-between gap-4 mb-6">
+        <section className="mb-5 rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-emerald-700 uppercase tracking-wide">
-                Manage Listing
+              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                Manage listing
               </p>
-              <h2 className="text-2xl font-bold text-gray-900 mt-1">
-                Edit Donation
+              <h2 className="mt-1 text-lg font-bold text-gray-900">
+                Edit donation
               </h2>
             </div>
 
@@ -517,21 +657,21 @@ const MyDonations = ({ user }) => {
               type="button"
               onClick={handleCancelEdit}
               disabled={saving}
-              className="p-2 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
               aria-label="Close edit form"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-500 hover:bg-gray-200 disabled:opacity-50"
             >
               <FaTimes />
             </button>
           </div>
 
           <form onSubmit={handleSaveEdit}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="foodItem"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
                 >
-                  Food Item *
+                  Food item *
                 </label>
                 <input
                   id="foodItem"
@@ -540,7 +680,7 @@ const MyDonations = ({ user }) => {
                   value={formData.foodItem}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
                   placeholder="e.g. Fresh vegetable meals"
                 />
               </div>
@@ -548,9 +688,9 @@ const MyDonations = ({ user }) => {
               <div>
                 <label
                   htmlFor="category"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
                 >
-                  Food Category *
+                  Food category *
                 </label>
                 <select
                   id="category"
@@ -558,14 +698,11 @@ const MyDonations = ({ user }) => {
                   value={formData.category}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
                 >
                   <option value="">Select a category</option>
                   {categoryOptions.map((category) => (
-                    <option
-                      key={category.value}
-                      value={category.value}
-                    >
+                    <option key={category.value} value={category.value}>
                       {category.label}
                     </option>
                   ))}
@@ -575,47 +712,73 @@ const MyDonations = ({ user }) => {
               <div>
                 <label
                   htmlFor="quantity"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
                 >
                   Quantity *
                 </label>
                 <input
                   id="quantity"
                   name="quantity"
-                  type="text"
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  inputMode="decimal"
                   value={formData.quantity}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  placeholder="e.g. 10 meal boxes"
+                  className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                  placeholder="e.g. 10"
                 />
               </div>
 
               <div>
                 <label
-                  htmlFor="expiryDate"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  htmlFor="quantityUnit"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
                 >
-                  Expiry Date *
+                  Quantity unit
+                </label>
+                <select
+                  id="quantityUnit"
+                  name="quantityUnit"
+                  value={formData.quantityUnit}
+                  onChange={handleInputChange}
+                  className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                >
+                  <option value="">Select unit (optional)</option>
+                  {quantityUnits.map((unit) => (
+                    <option key={unit} value={unit}>
+                      {unit}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="expiryDate"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                >
+                  Expiry date *
                 </label>
                 <input
                   id="expiryDate"
                   name="expiryDate"
                   type="date"
-                  min={new Date().toLocaleDateString('en-CA')}
+                  min={getLocalDate()}
                   value={formData.expiryDate}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="pickupLocation"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
                 >
-                  Pickup Location *
+                  Pickup location *
                 </label>
                 <input
                   id="pickupLocation"
@@ -624,17 +787,17 @@ const MyDonations = ({ user }) => {
                   value={formData.pickupLocation}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
                   placeholder="Enter pickup address"
                 />
               </div>
 
-              <div>
+              <div className="sm:col-span-2">
                 <label
                   htmlFor="contactInfo"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
                 >
-                  Contact Information *
+                  Contact information *
                 </label>
                 <input
                   id="contactInfo"
@@ -643,17 +806,17 @@ const MyDonations = ({ user }) => {
                   value={formData.contactInfo}
                   onChange={handleInputChange}
                   required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
                   placeholder="Phone number or contact details"
                 />
               </div>
 
-              <div className="md:col-span-2">
+              <div className="sm:col-span-2">
                 <label
                   htmlFor="notes"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
                 >
-                  Additional Notes
+                  Additional notes
                 </label>
                 <textarea
                   id="notes"
@@ -661,18 +824,18 @@ const MyDonations = ({ user }) => {
                   rows={3}
                   value={formData.notes}
                   onChange={handleInputChange}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-y"
-                  placeholder="Add any useful details about the food..."
+                  className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                  placeholder="Add useful details about the food..."
                 />
               </div>
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-7">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={handleCancelEdit}
                 disabled={saving}
-                className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 font-semibold transition disabled:opacity-50"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
               >
                 <FaArrowLeft />
                 Cancel
@@ -681,77 +844,73 @@ const MyDonations = ({ user }) => {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-semibold transition"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
               >
                 <FaSave />
-                {saving ? 'Saving Changes...' : 'Save Changes'}
+                {saving ? 'Saving...' : 'Save changes'}
               </button>
             </div>
           </form>
-        </div>
+        </section>
       )}
 
-      {/* Donation listings */}
       {donations.length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center shadow-sm">
-          <div className="w-20 h-20 rounded-2xl bg-white p-2 shadow-md shadow-emerald-900/10 flex items-center justify-center mx-auto mb-4 overflow-hidden">
-            <img
-              src="/sharebite-logo.png"
-              alt="ShareBite logo"
-              className="w-full h-full object-contain"
-            />
+        <section className="rounded-2xl border border-gray-100 bg-white px-5 py-12 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+            <FaLeaf className="text-xl" />
           </div>
 
-          <h3 className="text-xl font-bold text-gray-900 mb-2">
+          <h3 className="font-bold text-gray-900">
             Your donation journey starts here
           </h3>
 
-          <p className="text-gray-500 max-w-md mx-auto">
+          <p className="mx-auto mt-2 max-w-sm text-sm text-gray-500">
             You haven't shared any food yet. Your first donation can help
             reduce food waste and support someone in your community.
           </p>
 
-          <a
-            href="/donate"
-            className="inline-flex items-center justify-center gap-2 mt-6 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition"
+          <Link
+            to="/donate"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
           >
-            Donate Food
-          </a>
-        </div>
+            Donate food
+          </Link>
+        </section>
       ) : (
         <>
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-xl font-bold text-gray-900">
-              Your Food Listings
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-bold text-gray-900">
+              Your food listings
             </h2>
-            <span className="text-sm text-gray-500">
+
+            <span className="text-xs text-gray-500">
               {donations.length} donation
               {donations.length !== 1 ? 's' : ''}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {donations.map((donation) => (
               <article
                 key={donation.id}
-                className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+                className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
               >
-                <div className="h-2 bg-emerald-600" />
+                <div className="h-1 bg-emerald-600" />
 
-                <div className="p-5 sm:p-6 flex flex-col flex-1">
-                  <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                  <div className="mb-3 flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="inline-block text-xs font-semibold uppercase tracking-wide text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full mb-3">
+                      <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                         {getCategoryLabel(donation.category)}
                       </span>
 
-                      <h3 className="text-xl font-bold text-gray-900 break-words">
+                      <h3 className="mt-2 break-words text-lg font-bold leading-snug text-gray-900">
                         {donation.foodItem || 'Food Donation'}
                       </h3>
                     </div>
 
                     <span
-                      className={`shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border capitalize ${getStatusStyle(
+                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold capitalize ${getStatusStyle(
                         donation.status
                       )}`}
                     >
@@ -759,96 +918,90 @@ const MyDonations = ({ user }) => {
                     </span>
                   </div>
 
-                  <div className="space-y-3 text-sm text-gray-600">
-                    <div className="flex items-start gap-3">
-                      <FaUtensils className="mt-1 text-emerald-600 shrink-0" />
-                      <p>
-                        <span className="font-semibold text-gray-800">
-                          Quantity:
-                        </span>{' '}
-                        {donation.quantity || 'Not specified'}
+                  <div className="space-y-2.5 text-sm text-gray-600">
+                    <div className="flex items-start gap-2.5">
+                      <FaUtensils className="mt-0.5 shrink-0 text-emerald-600" />
+                      <p className="break-words">
+                        <strong className="text-gray-800">Quantity:</strong>{' '}
+                        {formatQuantity(donation)}
                       </p>
                     </div>
 
-                    <div className="flex items-start gap-3">
-                      <FaCalendarAlt className="mt-1 text-emerald-600 shrink-0" />
+                    <div className="flex items-start gap-2.5">
+                      <FaCalendarAlt className="mt-0.5 shrink-0 text-emerald-600" />
                       <p>
-                        <span className="font-semibold text-gray-800">
-                          Expiry:
-                        </span>{' '}
+                        <strong className="text-gray-800">Expiry:</strong>{' '}
                         {formatExpiryDate(donation.expiryDate)}
                       </p>
                     </div>
 
-                    <div className="flex items-start gap-3">
-                      <FaMapMarkerAlt className="mt-1 text-emerald-600 shrink-0" />
+                    <div className="flex items-start gap-2.5">
+                      <FaMapMarkerAlt className="mt-0.5 shrink-0 text-emerald-600" />
                       <p className="break-words">
-                        <span className="font-semibold text-gray-800">
-                          Pickup:
-                        </span>{' '}
+                        <strong className="text-gray-800">Pickup:</strong>{' '}
                         {donation.pickupLocation || 'Not specified'}
                       </p>
                     </div>
 
-                    <div className="flex items-start gap-3">
-                      <FaPhoneAlt className="mt-1 text-emerald-600 shrink-0" />
+                    <div className="flex items-start gap-2.5">
+                      <FaPhoneAlt className="mt-0.5 shrink-0 text-emerald-600" />
                       <p className="break-words">
-                        <span className="font-semibold text-gray-800">
-                          Contact:
-                        </span>{' '}
+                        <strong className="text-gray-800">Contact:</strong>{' '}
                         {donation.contactInfo || 'Not provided'}
                       </p>
                     </div>
                   </div>
 
                   {donation.notes && (
-                    <div className="mt-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
-                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
-                        Additional Notes
+                    <div className="mt-3 rounded-xl bg-gray-50 p-3">
+                      <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-gray-500">
+                        Additional notes
                       </p>
-                      <p className="text-sm text-gray-600 break-words">
+
+                      <p className="break-words text-xs leading-5 text-gray-600">
                         {donation.notes}
                       </p>
                     </div>
                   )}
 
-                  <div className="mt-5 pt-4 border-t border-gray-100">
-                    <p className="text-xs text-gray-400">
+                  <div className="mt-4 border-t border-gray-100 pt-3">
+                    <p className="text-[11px] text-gray-400">
                       Posted {formatDate(donation.createdAt)}
                     </p>
                   </div>
 
                   {donation.status === 'claimed' && (
-                    <div className="mt-4 p-3 rounded-xl bg-blue-50 border border-blue-100">
-                      <p className="text-sm font-semibold text-blue-800">
+                    <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
+                      <p className="text-xs font-semibold text-blue-800">
                         Claimed by: {donation.claimedByName || 'An NGO'}
                       </p>
-                      <p className="text-xs text-blue-600 mt-1">
+
+                      <p className="mt-1 text-[11px] text-blue-600">
                         {formatDate(donation.claimedAt)}
                       </p>
                     </div>
                   )}
 
                   {donation.status === 'collected' && (
-                    <div className="mt-4 p-3 rounded-xl bg-gray-50 border border-gray-200">
-                      <p className="text-sm font-semibold text-gray-700">
-                        Collected by:{' '}
-                        {donation.collectedByName || 'A user'}
+                    <div className="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
+                      <p className="text-xs font-semibold text-gray-700">
+                        Collected by: {donation.collectedByName || 'A user'}
                       </p>
-                      <p className="text-xs text-gray-500 mt-1">
+
+                      <p className="mt-1 text-[11px] text-gray-500">
                         {formatDate(donation.collectedAt)}
                       </p>
                     </div>
                   )}
 
-                  <div className="mt-auto pt-5">
+                  <div className="mt-auto pt-4">
                     {donation.status === 'available' && (
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => handleEditClick(donation)}
                           disabled={Boolean(actionLoading) || saving}
-                          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-sm transition disabled:opacity-50"
+                          className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-50 px-2 py-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 sm:text-sm"
                         >
                           <FaEdit />
                           Edit
@@ -858,12 +1011,10 @@ const MyDonations = ({ user }) => {
                           type="button"
                           onClick={() => handleDeleteDonation(donation)}
                           disabled={actionLoading === donation.id || saving}
-                          className="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-sm transition disabled:opacity-50"
+                          className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-50 px-2 py-2.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 sm:text-sm"
                         >
                           <FaTrash />
-                          {actionLoading === donation.id
-                            ? 'Deleting...'
-                            : 'Delete'}
+                          {actionLoading === donation.id ? 'Deleting...' : 'Delete'}
                         </button>
                       </div>
                     )}
@@ -873,12 +1024,12 @@ const MyDonations = ({ user }) => {
                         type="button"
                         onClick={() => handleMarkCollected(donation)}
                         disabled={actionLoading === donation.id}
-                        className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gray-800 hover:bg-gray-900 disabled:bg-gray-400 text-white font-semibold transition"
+                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gray-800 px-3 py-2.5 text-sm font-semibold text-white hover:bg-gray-900 disabled:opacity-60"
                       >
                         <FaCheckCircle />
                         {actionLoading === donation.id
                           ? 'Updating...'
-                          : 'Mark as Collected'}
+                          : 'Mark as collected'}
                       </button>
                     )}
                   </div>
@@ -888,7 +1039,7 @@ const MyDonations = ({ user }) => {
           </div>
         </>
       )}
-    </div>
+    </main>
   );
 };
 

@@ -10,31 +10,24 @@ import {
   FaHeart,
   FaCheckCircle,
   FaSeedling,
-  FaHandsHelping,
 } from 'react-icons/fa';
 
 const HomePage = () => {
   const steps = [
     {
-      number: '01',
       icon: <FaUtensils />,
-      title: 'Share Surplus Food',
-      description:
-        'Donors list their extra edible food with details about quantity, availability, and pickup location.',
+      title: 'Donate Food',
+      description: 'List surplus food with quantity and pickup details.',
     },
     {
-      number: '02',
-      icon: <FaHandsHelping />,
+      icon: <FaUsers />,
       title: 'Connect with NGOs',
-      description:
-        'Registered NGOs explore available donations and request food that their communities need.',
+      description: 'NGOs discover and claim available food donations.',
     },
     {
-      number: '03',
-      icon: <FaHeart />,
+      icon: <FaHandHoldingHeart />,
       title: 'Make an Impact',
-      description:
-        'Donors and NGOs coordinate collection so surplus food reaches people instead of going to waste.',
+      description: 'Help food reach people who need it.',
     },
   ];
 
@@ -42,65 +35,44 @@ const HomePage = () => {
     'Reduce avoidable food waste',
     'Support communities facing food insecurity',
     'Connect donors with registered NGOs',
-    'Encourage sustainable food sharing',
+  ];
+
+  const missions = [
+    { icon: <FaLeaf />, title: 'Less Waste', description: 'Give food a purpose.' },
+    { icon: <FaUsers />, title: 'Community', description: 'People helping people.' },
+    { icon: <FaHeart />, title: 'More Care', description: 'Share hope through food.' },
   ];
 
   return (
-    <div className="overflow-hidden bg-[#f7faf7]">
+    <main className="overflow-hidden bg-[#f7f9f7]">
 
-      {/* Hero Section */}
-      <section className="relative mx-auto max-w-[1600px] px-5 pb-16 pt-12 sm:px-8 sm:pb-24 sm:pt-20 lg:px-12 lg:pt-24">
-        <div className="grid items-center gap-14 lg:grid-cols-2">
+      {/* Hero */}
+      <section className="mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-16 lg:px-10 lg:py-24">
+        <div className="grid items-center gap-7 lg:grid-cols-2 lg:gap-12">
 
-          {/* Hero Content */}
-          <div className="relative z-10">
-
-            {/* ShareBite Brand */}
-            <div className="mb-8 flex items-center gap-3">
-              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-emerald-100 bg-white p-1 shadow-sm">
-                <img
-                  src="/sharebite-logo.png"
-                  alt="ShareBite logo"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-
-              <div>
-                <p className="text-2xl font-extrabold tracking-tight text-gray-900">
-                  Share<span className="text-emerald-600">Bite</span>
-                </p>
-                <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                  Share Food. Spread Hope.
-                </p>
-              </div>
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-700 sm:mb-6 sm:px-4 sm:py-2 sm:text-sm">
+              <FaLeaf />
+              Food sharing. Community caring.
             </div>
 
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm">
-              <FaLeaf className="text-emerald-500" />
-              A community that cares
-            </div>
-
-            <h1 className="max-w-2xl text-5xl font-extrabold leading-[1.12] tracking-tight text-gray-900 sm:text-6xl lg:text-7xl">
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
               Good Food.
               <span className="block text-emerald-600">
                 Greater Good.
               </span>
             </h1>
 
-            <p className="mt-7 max-w-xl text-lg leading-8 text-gray-600 sm:text-xl">
-              Every meal deserves a purpose. ShareBite connects people
-              with surplus food to communities that need it, turning
-              everyday generosity into meaningful change.
+            <p className="mt-3 max-w-xl text-sm leading-6 text-gray-600 sm:mt-6 sm:text-lg sm:leading-8">
+              ShareBite connects people with surplus food to communities
+              that need it. Turn extra food into an opportunity to make
+              a difference.
             </p>
 
-            <p className="mt-4 text-sm font-semibold tracking-wide text-emerald-700">
-              Share Food. Spread Hope.
-            </p>
-
-            <div className="mt-9 flex flex-col gap-4 sm:flex-row">
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-row sm:gap-3">
               <Link
                 to="/donate"
-                className="inline-flex items-center justify-center gap-3 rounded-xl bg-emerald-600 px-7 py-4 text-base font-bold text-white shadow-lg shadow-emerald-100 transition duration-300 hover:-translate-y-1 hover:bg-emerald-700 hover:shadow-xl"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-emerald-700 sm:px-7 sm:py-3 sm:text-base"
               >
                 Donate Food
                 <FaArrowRight />
@@ -108,148 +80,102 @@ const HomePage = () => {
 
               <Link
                 to="/view-donations"
-                className="inline-flex items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-7 py-4 text-base font-bold text-gray-800 transition duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:text-emerald-700"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-center text-xs font-semibold text-gray-800 transition hover:border-emerald-300 hover:text-emerald-700 sm:px-7 sm:py-3 sm:text-base"
               >
-                Explore Donations
+                Explore Food
               </Link>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4 text-sm text-gray-500">
-              <div className="flex items-center gap-2">
+            <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-gray-500 sm:mt-8 sm:gap-x-6 sm:text-sm">
+              <span className="flex items-center gap-1.5">
                 <FaCheckCircle className="text-emerald-600" />
-                Community-driven
-              </div>
-
-              <div className="flex items-center gap-2">
+                Community driven
+              </span>
+              <span className="flex items-center gap-1.5">
                 <FaCheckCircle className="text-emerald-600" />
                 Fighting food waste
-              </div>
+              </span>
             </div>
           </div>
 
-          {/* Hero Visual */}
+          {/* Hero Image */}
           <div className="relative mx-auto w-full max-w-xl">
-            <div className="absolute -right-8 -top-8 h-48 w-48 rounded-full bg-emerald-100/70 blur-3xl" />
-            <div className="absolute -bottom-8 -left-8 h-48 w-48 rounded-full bg-lime-100/70 blur-3xl" />
-
-            <div className="relative overflow-hidden rounded-[2rem] border border-emerald-100 bg-[#eaf3e9] p-5 shadow-xl sm:p-8">
+            <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white p-2 shadow-sm sm:rounded-3xl sm:p-3 sm:shadow-lg">
               <img
                 src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1200&q=85"
-                alt="Fresh, nutritious food prepared for sharing"
-                className="h-[340px] w-full rounded-2xl object-cover sm:h-[430px]"
-              />
-
-              <div className="absolute bottom-10 left-8 right-8 rounded-2xl border border-white/60 bg-white/95 p-5 shadow-lg backdrop-blur-sm sm:bottom-14 sm:left-12 sm:right-12">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xl text-emerald-700">
-                    <FaHandHoldingHeart />
-                  </div>
-
-                  <div>
-                    <p className="font-bold text-gray-900">
-                      Small acts. Big impact.
-                    </p>
-                    <p className="mt-1 text-sm text-gray-500">
-                      Every donation can make a difference.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Mission Strip */}
-      <section className="border-y border-emerald-100 bg-white">
-        <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-8 px-6 py-10 sm:grid-cols-3 sm:px-10 lg:px-16">
-
-          <div className="flex items-center justify-center gap-4 sm:justify-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-700">
-              <FaLeaf />
-            </div>
-            <div>
-              <h3 className="font-bold text-gray-900">Less Food Waste</h3>
-              <p className="text-sm text-gray-500">Give surplus food a purpose</p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center gap-4 sm:justify-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-700">
-              <FaUsers />
-            </div>
-            <div>
-              <h3 className="font-bold text-gray-900">Stronger Communities</h3>
-              <p className="text-sm text-gray-500">People helping people</p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center gap-4 sm:justify-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-700">
-              <FaHeart />
-            </div>
-            <div>
-              <h3 className="font-bold text-gray-900">A Caring Future</h3>
-              <p className="text-sm text-gray-500">Sharing hope through food</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* About Section */}
-      <section className="mx-auto max-w-[1600px] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
-        <div className="grid items-center gap-14 lg:grid-cols-2">
-
-          <div className="relative">
-            <div className="overflow-hidden rounded-3xl bg-emerald-50 p-3 shadow-sm">
-              <img
-                src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1200&q=85"
-                alt="Volunteers working together to distribute food"
-                className="h-[320px] w-full rounded-2xl object-cover sm:h-[440px]"
+                alt="Fresh food prepared for sharing"
+                className="h-44 w-full rounded-xl object-cover sm:h-96 sm:rounded-2xl"
               />
             </div>
 
-            <div className="absolute -bottom-7 right-5 rounded-2xl border border-emerald-100 bg-white p-5 shadow-lg sm:right-10">
+            <div className="relative mx-3 -mt-5 rounded-xl border border-gray-100 bg-white p-3 shadow-md sm:mx-8 sm:-mt-8 sm:rounded-2xl sm:p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-xl text-emerald-700">
-                  <FaSeedling />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-base text-emerald-700 sm:h-12 sm:w-12 sm:rounded-xl sm:text-xl">
+                  <FaHeart />
                 </div>
-
                 <div>
-                  <p className="font-bold text-gray-900">A sustainable mission</p>
-                  <p className="text-xs text-gray-500">One community at a time</p>
+                  <h3 className="text-xs font-bold text-gray-900 sm:text-base">
+                    Small acts. Big impact.
+                  </h3>
+                  <p className="text-[10px] text-gray-500 sm:text-sm">
+                    Every donation can make a difference.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="pt-5 lg:pl-8">
-            <p className="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
+        </div>
+      </section>
+
+      {/* Mission Cards */}
+      <section className="border-y border-gray-100 bg-white">
+        <div className="mx-auto grid max-w-7xl grid-cols-3 gap-2 px-4 py-4 sm:gap-6 sm:px-8 sm:py-9 lg:px-10">
+          {missions.map((mission) => (
+            <div
+              key={mission.title}
+              className="flex flex-col items-center gap-2 rounded-xl bg-[#f7faf7] p-3 text-center sm:flex-row sm:gap-4 sm:rounded-none sm:bg-transparent sm:p-0 sm:text-left"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-base text-emerald-700 sm:h-11 sm:w-11 sm:rounded-xl sm:text-lg">
+                {mission.icon}
+              </div>
+              <div>
+                <h3 className="text-[11px] font-bold text-gray-900 sm:text-base">
+                  {mission.title}
+                </h3>
+                <p className="mt-0.5 hidden text-xs text-gray-500 sm:block">
+                  {mission.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* About */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-8 sm:py-20 lg:px-10">
+        <div className="grid items-center gap-5 sm:gap-10 lg:grid-cols-2">
+
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-emerald-700 sm:mb-3 sm:text-xs">
               About ShareBite
             </p>
 
-            <h2 className="text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl">
-              Because good food should never go to waste.
+            <h2 className="text-2xl font-extrabold leading-tight text-gray-900 sm:text-4xl">
+              Good food should never go to waste.
             </h2>
 
-            <p className="mt-7 text-base leading-8 text-gray-600">
-              ShareBite is a community-driven food donation platform
-              designed to bridge the gap between surplus food and
-              people experiencing food insecurity.
+            <p className="mt-3 text-sm leading-6 text-gray-600 sm:mt-5 sm:text-base sm:leading-8">
+              ShareBite brings individual donors and registered NGOs
+              together through a simple food donation platform. It makes
+              surplus food easier to share, discover and collect.
             </p>
 
-            <p className="mt-4 text-base leading-8 text-gray-600">
-              We bring individual donors, organizations, and NGOs
-              together in one place. By making food donations easier
-              to share, discover, and coordinate, we help communities
-              make better use of available resources.
-            </p>
-
-            <ul className="mt-7 space-y-4">
-              {benefits.map((benefit, index) => (
+            <ul className="mt-4 space-y-2.5 sm:mt-6 sm:space-y-3">
+              {benefits.map((benefit) => (
                 <li
-                  key={index}
-                  className="flex items-start gap-3 text-sm font-medium text-gray-700"
+                  key={benefit}
+                  className="flex items-start gap-2.5 text-xs font-medium text-gray-700 sm:text-sm"
                 >
                   <FaCheckCircle className="mt-0.5 shrink-0 text-emerald-600" />
                   {benefit}
@@ -259,142 +185,132 @@ const HomePage = () => {
 
             <Link
               to="/auth"
-              className="mt-9 inline-flex items-center gap-3 rounded-xl bg-gray-900 px-7 py-4 font-bold text-white transition hover:bg-emerald-700"
+              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 sm:mt-8 sm:text-base"
             >
-              Become a Part of ShareBite
+              Join our community
               <FaArrowRight />
             </Link>
           </div>
+
+          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm sm:rounded-3xl sm:p-2">
+            <img
+              src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1200&q=85"
+              alt="Volunteers working together to distribute food"
+              className="h-44 w-full rounded-xl object-cover sm:h-80 sm:rounded-2xl"
+            />
+          </div>
+
         </div>
       </section>
 
       {/* How It Works */}
-      <section className="bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-[1600px] px-5 sm:px-8 lg:px-12">
+      <section className="bg-white py-10 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-10">
 
-          <div className="mx-auto mb-14 max-w-2xl text-center">
-            <p className="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
-              Simple. Meaningful. Impactful.
+          <div className="mb-7 text-center sm:mb-12">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-emerald-700 sm:mb-3 sm:text-xs">
+              Simple process
             </p>
-
-            <h2 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
+            <h2 className="text-2xl font-extrabold text-gray-900 sm:text-4xl">
               How ShareBite Works
             </h2>
-
-            <p className="mt-5 text-base leading-7 text-gray-500">
-              Three simple steps bring surplus food closer to the
-              people who need it.
+            <p className="mx-auto mt-2 max-w-xl text-xs leading-6 text-gray-500 sm:mt-4 sm:text-base sm:leading-7">
+              Three simple steps can turn surplus food into meaningful impact.
             </p>
           </div>
 
-          <div className="grid gap-7 md:grid-cols-3">
-            {steps.map((step) => (
-              <div
-                key={step.number}
-                className="group rounded-3xl border border-gray-100 bg-[#f8faf8] p-8 transition duration-300 hover:-translate-y-2 hover:border-emerald-200 hover:bg-white hover:shadow-xl"
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
+            {steps.map((step, index) => (
+              <article
+                key={step.title}
+                className="flex items-center gap-3 rounded-xl border border-gray-100 bg-[#f8faf8] p-3 sm:block sm:rounded-2xl sm:p-6"
               >
-                <div className="mb-7 flex items-center justify-between">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-2xl text-emerald-700 transition group-hover:bg-emerald-600 group-hover:text-white">
-                    {step.icon}
-                  </div>
-
-                  <span className="text-4xl font-extrabold text-emerald-100">
-                    {step.number}
-                  </span>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-base text-emerald-700 sm:mb-5 sm:h-12 sm:w-12 sm:rounded-xl sm:text-xl">
+                  {step.icon}
                 </div>
 
-                <h3 className="mb-3 text-xl font-bold text-gray-900">
-                  {step.title}
-                </h3>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2 sm:mb-2">
+                    <h3 className="text-sm font-bold text-gray-900 sm:text-lg">
+                      {step.title}
+                    </h3>
+                    <span className="text-sm font-bold text-emerald-300 sm:hidden">
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <p className="text-[11px] leading-5 text-gray-500 sm:text-sm sm:leading-7">
+                    {step.description}
+                  </p>
+                </div>
 
-                <p className="text-sm leading-7 text-gray-500">
-                  {step.description}
-                </p>
-              </div>
+                <span className="hidden text-3xl font-bold text-emerald-100 sm:block">
+                  0{index + 1}
+                </span>
+              </article>
             ))}
           </div>
+
         </div>
       </section>
 
-      {/* SDG 2 Mission */}
-      <section className="mx-auto max-w-[1600px] px-5 py-20 sm:px-8 lg:px-12">
-        <div className="relative overflow-hidden rounded-[2rem] bg-[#153d2b] px-7 py-14 text-white sm:px-12 sm:py-16 lg:px-20">
-          <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
-          <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-lime-300/10 blur-3xl" />
+      {/* Zero Hunger */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-8 sm:py-16 lg:px-10">
+        <div className="flex items-center gap-4 rounded-2xl bg-[#153d2b] p-5 text-white sm:gap-8 sm:rounded-3xl sm:p-10">
 
-          <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_auto]">
-            <div className="max-w-3xl">
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-emerald-100">
-                <FaSeedling />
-                United Nations Sustainable Development Goals
-              </div>
-
-              <h2 className="text-4xl font-extrabold leading-tight sm:text-5xl">
-                Working Towards
-                <span className="block text-emerald-300">
-                  Zero Hunger.
-                </span>
-              </h2>
-
-              <p className="mt-6 text-base leading-8 text-emerald-50/80">
-                ShareBite supports Sustainable Development Goal 2:
-                Zero Hunger. We believe that reducing food waste
-                and improving access to food are important steps
-                towards a healthier and more sustainable future.
-              </p>
-
-              <a
-                href="https://sdgs.un.org/goals/goal2"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-8 inline-flex items-center gap-3 rounded-xl bg-white px-7 py-4 font-bold text-emerald-900 transition hover:bg-emerald-100"
-              >
-                Explore SDG 2
-                <FaArrowRight />
-              </a>
+          <div className="min-w-0 flex-1">
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold text-emerald-200 sm:mb-4 sm:text-sm">
+              <FaSeedling />
+              Sustainable Development Goal 2
             </div>
 
-            <div className="mx-auto flex h-40 w-40 flex-col items-center justify-center rounded-3xl border border-white/20 bg-white/10 text-center shadow-2xl backdrop-blur-sm sm:h-48 sm:w-48">
-              <FaUtensils className="mb-3 text-4xl text-emerald-300" />
-              <span className="text-5xl font-extrabold">02</span>
-              <span className="mt-2 text-xs font-bold uppercase tracking-widest text-emerald-100">
-                Zero Hunger
-              </span>
-            </div>
+            <h2 className="text-xl font-extrabold leading-tight sm:text-4xl">
+              Working Towards Zero Hunger.
+            </h2>
+
+            <p className="mt-2 text-[11px] leading-5 text-emerald-50/80 sm:mt-4 sm:text-base sm:leading-7">
+              We support food sharing, waste reduction and better
+              access to available food resources.
+            </p>
+
+            <a
+              href="https://sdgs.un.org/goals/goal2"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-emerald-200 hover:text-white sm:mt-6 sm:text-sm"
+            >
+              Explore SDG 2
+              <FaArrowRight />
+            </a>
           </div>
+
+          <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-xl border border-white/20 bg-white/10 sm:h-36 sm:w-36 sm:rounded-2xl">
+            <FaUtensils className="mb-1 text-lg text-emerald-300 sm:mb-2 sm:text-3xl" />
+            <span className="text-2xl font-extrabold sm:text-4xl">02</span>
+            <span className="text-[8px] font-semibold text-emerald-100 sm:text-xs">
+              Zero Hunger
+            </span>
+          </div>
+
         </div>
       </section>
 
       {/* Final CTA */}
-      <section className="px-5 pb-20 sm:px-8 lg:px-12">
-        <div className="mx-auto max-w-5xl rounded-3xl border border-emerald-100 bg-white px-7 py-14 text-center shadow-sm sm:px-14 sm:py-16">
+      <section className="px-4 pb-10 sm:px-8 sm:pb-20">
+        <div className="mx-auto max-w-4xl rounded-2xl border border-emerald-100 bg-white px-5 py-8 text-center shadow-sm sm:rounded-3xl sm:px-12 sm:py-12">
 
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-emerald-50 p-1">
-            <img
-              src="/sharebite-logo.png"
-              alt="ShareBite"
-              className="h-full w-full object-contain"
-            />
-          </div>
-
-          <p className="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
-            Be the reason someone smiles
-          </p>
-
-          <h2 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-            Your food can make a difference.
+          <h2 className="text-2xl font-extrabold text-gray-900 sm:text-4xl">
+            Be part of the change.
           </h2>
 
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-gray-500">
-            Whether you are an individual with extra food or an
-            organization helping communities, there is a place
-            for you in ShareBite.
+          <p className="mx-auto mt-2 max-w-xl text-xs leading-6 text-gray-500 sm:mt-4 sm:text-base sm:leading-7">
+            Whether you have extra food or want to help your community,
+            you can make a difference with ShareBite.
           </p>
 
-          <div className="mt-9 flex flex-col justify-center gap-4 sm:flex-row">
+          <div className="mt-5 grid grid-cols-1 gap-2.5 sm:mt-7 sm:flex sm:justify-center sm:gap-3">
             <Link
               to="/auth"
-              className="inline-flex items-center justify-center gap-3 rounded-xl bg-emerald-600 px-8 py-4 font-bold text-white shadow-lg shadow-emerald-100 transition hover:-translate-y-1 hover:bg-emerald-700"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:text-base"
             >
               Join ShareBite
               <FaArrowRight />
@@ -402,15 +318,16 @@ const HomePage = () => {
 
             <Link
               to="/view-donations"
-              className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-8 py-4 font-bold text-gray-800 transition hover:border-emerald-300 hover:text-emerald-700"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-200 px-6 py-3 text-sm font-semibold text-gray-800 transition hover:border-emerald-300 hover:text-emerald-700 sm:text-base"
             >
-              Explore Available Food
+              Explore Food
             </Link>
           </div>
+
         </div>
       </section>
 
-    </div>
+    </main>
   );
 };
 

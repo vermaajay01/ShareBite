@@ -10,7 +10,7 @@ import {
   writeBatch,
   serverTimestamp,
 } from 'firebase/firestore';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   FaEye,
   FaEyeSlash,
@@ -196,43 +196,35 @@ const AuthPage = () => {
   };
 
   const inputClass =
-    'w-full rounded-xl border border-gray-200 bg-[#fafcfa] py-3.5 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60';
+    'w-full min-h-[48px] rounded-xl border border-gray-200 bg-[#f8faf8] py-3 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60';
+
+  const labelClass =
+    'mb-2 block text-sm font-semibold text-gray-700';
+
+  const iconClass =
+    'absolute left-4 top-1/2 -translate-y-1/2 text-gray-400';
 
   return (
-    <div className="flex min-h-[calc(100vh-100px)] items-center justify-center bg-[#f7faf7] px-4 py-10 sm:px-6">
-      <div className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-gray-100 bg-white shadow-xl shadow-emerald-900/5 lg:grid-cols-2">
+    <div className="min-h-[calc(100dvh-72px)] bg-[#f5f8f5] px-3 py-4 sm:px-6 sm:py-8">
+      <div className="mx-auto grid min-h-[calc(100dvh-104px)] w-full max-w-6xl overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg shadow-emerald-900/5 sm:rounded-3xl lg:grid-cols-2">
 
-        {/* Branding panel */}
+        {/* Desktop branding panel */}
         <div className="relative hidden flex-col justify-between overflow-hidden bg-[#153d2b] p-10 text-white lg:flex xl:p-14">
           <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
           <div className="absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-lime-300/10 blur-3xl" />
 
           <div className="relative z-10">
-            <Link to="/" className="inline-flex items-center gap-3">
-              <img
-                src="/sharebite-logo.png"
-                alt="ShareBite logo"
-                className="h-12 w-12 rounded-xl bg-white p-1 object-contain shadow-md"
-              />
-              <div>
-                <span className="text-2xl font-extrabold tracking-tight">
-                  ShareBite
-                </span>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-emerald-200">
-                  Share Food. Spread Hope.
-                </p>
-              </div>
-            </Link>
-
-            <div className="mt-24">
+            <div className="mt-12">
               <p className="mb-5 text-sm font-bold uppercase tracking-[0.2em] text-emerald-300">
                 Share Food. Spread Hope.
               </p>
+
               <h1 className="text-5xl font-extrabold leading-tight xl:text-6xl">
                 Together,
                 <span className="block text-emerald-300">we can end</span>
                 food waste.
               </h1>
+
               <p className="mt-7 max-w-md text-base leading-8 text-emerald-50/80">
                 A little food shared can make a big difference. Join a
                 community that believes every meal matters and everyone
@@ -274,65 +266,57 @@ const AuthPage = () => {
           </div>
         </div>
 
-        {/* Form panel */}
-        <div className="flex items-center justify-center p-6 sm:p-10 lg:p-12 xl:p-16">
+        {/* Authentication panel */}
+        <div className="flex items-start justify-center px-4 py-5 sm:items-center sm:p-8 lg:p-10 xl:p-14">
           <div className="w-full max-w-md">
 
-            <Link
-              to="/"
-              className="mb-10 inline-flex items-center gap-3 lg:hidden"
-            >
-              <img
-                src="/sharebite-logo.png"
-                alt="ShareBite logo"
-                className="h-11 w-11 rounded-xl bg-white p-1 object-contain shadow-sm"
-              />
-              <div>
-                <span className="text-2xl font-extrabold text-gray-900">
-                  Share<span className="text-emerald-600">Bite</span>
-                </span>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-gray-400">
-                  Share Food. Spread Hope.
-                </p>
-              </div>
-            </Link>
-
-            <div className="mb-9">
-              <p className="mb-3 text-sm font-bold uppercase tracking-[0.15em] text-emerald-700">
-                {isLogin ? 'Welcome Back' : 'Join Our Community'}
+            {/* Heading */}
+            <div className="mb-6 sm:mb-8">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">
+                {isLogin ? 'Welcome back' : 'Join our community'}
               </p>
-              <h2 className="text-4xl font-extrabold tracking-tight text-gray-900">
+
+              <h2 className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
                 {isLogin ? 'Sign in' : 'Create account'}
               </h2>
-              <p className="mt-3 text-sm leading-6 text-gray-500">
+
+              <p className="mt-2 text-sm leading-6 text-gray-500">
                 {isLogin
-                  ? 'Welcome back! Enter your details to access your ShareBite account.'
-                  : 'Create your account and start making a difference today.'}
+                  ? 'Sign in to continue your ShareBite journey.'
+                  : 'Create your account and start making a difference.'}
               </p>
             </div>
 
+            {/* Messages */}
             {error && (
-              <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
+              <div
+                role="alert"
+                className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700"
+              >
                 {error}
               </div>
             )}
 
             {success && (
-              <div role="status" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-700">
+              <div
+                role="status"
+                className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-5 text-emerald-700"
+              >
                 {success}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
 
               {!isLogin && (
                 <>
+                  {/* Full name */}
                   <div>
-                    <label htmlFor="name" className="mb-2 block text-sm font-semibold text-gray-700">
+                    <label htmlFor="name" className={labelClass}>
                       Full Name
                     </label>
                     <div className="relative">
-                      <FaUser className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <FaUser className={iconClass} />
                       <input
                         id="name"
                         type="text"
@@ -347,40 +331,44 @@ const AuthPage = () => {
                     </div>
                   </div>
 
+                  {/* Account type */}
                   <div>
-                    <label htmlFor="role" className="mb-2 block text-sm font-semibold text-gray-700">
-                      I want to register as
+                    <label htmlFor="role" className={labelClass}>
+                      Register as
                     </label>
                     <select
                       id="role"
                       value={selectedRole}
                       onChange={(e) => setSelectedRole(e.target.value)}
                       disabled={isLoading}
-                      className="w-full rounded-xl border border-gray-200 bg-[#fafcfa] px-4 py-3.5 text-sm text-gray-800 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
+                      className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-[#f8faf8] px-4 py-3 text-sm text-gray-800 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
                     >
                       <option value="donor">Food Donor</option>
                       <option value="ngo">NGO / Organization</option>
                     </select>
                   </div>
 
+                  {/* NGO details */}
                   {selectedRole === 'ngo' && (
-                    <div className="space-y-5 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4">
+                    <div className="space-y-4 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3.5 sm:p-4">
                       <div>
-                        <h3 className="font-bold text-gray-900">
+                        <h3 className="text-sm font-bold text-gray-900">
                           Organization verification
                         </h3>
                         <p className="mt-1 text-xs leading-5 text-gray-500">
-                          Provide your organization's details. An administrator
-                          will review your application.
+                          Your organization details will be reviewed by an administrator.
                         </p>
                       </div>
 
                       <div>
-                        <label htmlFor="organizationName" className="mb-2 block text-sm font-semibold text-gray-700">
+                        <label
+                          htmlFor="organizationName"
+                          className={labelClass}
+                        >
                           Organization Name
                         </label>
                         <div className="relative">
-                          <FaBuilding className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <FaBuilding className={iconClass} />
                           <input
                             id="organizationName"
                             type="text"
@@ -395,17 +383,20 @@ const AuthPage = () => {
                       </div>
 
                       <div>
-                        <label htmlFor="registrationNumber" className="mb-2 block text-sm font-semibold text-gray-700">
+                        <label
+                          htmlFor="registrationNumber"
+                          className={labelClass}
+                        >
                           Registration Number
                         </label>
                         <div className="relative">
-                          <FaIdCard className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <FaIdCard className={iconClass} />
                           <input
                             id="registrationNumber"
                             type="text"
                             value={registrationNumber}
                             onChange={(e) => setRegistrationNumber(e.target.value)}
-                            placeholder="NGO / Trust / Society registration ID"
+                            placeholder="NGO / Trust / Society ID"
                             required
                             disabled={isLoading}
                             className={inputClass}
@@ -414,7 +405,10 @@ const AuthPage = () => {
                       </div>
 
                       <div>
-                        <label htmlFor="organizationAddress" className="mb-2 block text-sm font-semibold text-gray-700">
+                        <label
+                          htmlFor="organizationAddress"
+                          className={labelClass}
+                        >
                           Organization Address
                         </label>
                         <div className="relative">
@@ -427,26 +421,26 @@ const AuthPage = () => {
                             placeholder="Complete registered address"
                             required
                             disabled={isLoading}
-                            className="w-full rounded-xl border border-gray-200 bg-[#fafcfa] py-3.5 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60"
+                            className="w-full rounded-xl border border-gray-200 bg-[#f8faf8] py-3 pl-11 pr-4 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60"
                           />
                         </div>
                       </div>
 
                       <p className="text-xs leading-5 text-emerald-800">
-                        Your account will remain pending until an administrator
-                        approves your organization.
+                        Your account will remain pending until an administrator approves your organization.
                       </p>
                     </div>
                   )}
                 </>
               )}
 
+              {/* Email */}
               <div>
-                <label htmlFor="email" className="mb-2 block text-sm font-semibold text-gray-700">
+                <label htmlFor="email" className={labelClass}>
                   Email Address
                 </label>
                 <div className="relative">
-                  <FaEnvelope className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <FaEnvelope className={iconClass} />
                   <input
                     id="email"
                     type="email"
@@ -461,12 +455,13 @@ const AuthPage = () => {
                 </div>
               </div>
 
+              {/* Password */}
               <div>
-                <label htmlFor="password" className="mb-2 block text-sm font-semibold text-gray-700">
+                <label htmlFor="password" className={labelClass}>
                   Password
                 </label>
                 <div className="relative">
-                  <FaLock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <FaLock className={iconClass} />
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
@@ -477,18 +472,20 @@ const AuthPage = () => {
                     minLength={6}
                     required
                     disabled={isLoading}
-                    className="w-full rounded-xl border border-gray-200 bg-[#fafcfa] py-3.5 pl-11 pr-12 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60"
+                    className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-[#f8faf8] py-3 pl-11 pr-12 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60"
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword((previous) => !previous)}
                     disabled={isLoading}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-emerald-600"
+                    className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition hover:bg-emerald-50 hover:text-emerald-600"
                   >
                     {showPassword ? <FaEyeSlash /> : <FaEye />}
                   </button>
                 </div>
+
                 {!isLogin && (
                   <p className="mt-2 text-xs text-gray-400">
                     Use at least 6 characters.
@@ -496,10 +493,11 @@ const AuthPage = () => {
                 )}
               </div>
 
+              {/* Submit */}
               <button
                 type="submit"
                 disabled={isLoading}
-                className="flex w-full items-center justify-center gap-3 rounded-xl bg-emerald-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-emerald-100 transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-[50px] w-full items-center justify-center gap-3 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-100 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLoading ? (
                   <>
@@ -515,23 +513,26 @@ const AuthPage = () => {
               </button>
             </form>
 
-            <div className="mt-8 border-t border-gray-100 pt-7 text-center">
+            {/* Switch mode */}
+            <div className="mt-6 border-t border-gray-100 pt-5 text-center">
               <p className="text-sm text-gray-500">
-                {isLogin ? "Don't have an account?" : 'Already have an account?'}
+                {isLogin
+                  ? "Don't have an account?"
+                  : 'Already have an account?'}
               </p>
+
               <button
                 type="button"
                 onClick={switchMode}
                 disabled={isLoading}
-                className="mt-2 font-bold text-emerald-700 transition hover:text-emerald-800 hover:underline"
+                className="mt-2 min-h-[44px] px-3 font-bold text-emerald-700 transition hover:text-emerald-800"
               >
                 {isLogin ? 'Create an account' : 'Sign in instead'}
               </button>
             </div>
 
-            <p className="mt-8 text-center text-xs leading-6 text-gray-400">
-              By joining ShareBite, you become part of a community working
-              towards a world with less food waste and more hope.
+            <p className="mt-5 text-center text-[11px] leading-5 text-gray-400">
+              Together, we can reduce food waste and bring hope to more people.
             </p>
           </div>
         </div>

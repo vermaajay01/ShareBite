@@ -6,11 +6,13 @@ import {
   addDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
+  where,
   serverTimestamp,
 } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
 import {
-  FaLeaf,
   FaUtensils,
   FaCalendarAlt,
   FaMapMarkerAlt,
@@ -18,6 +20,7 @@ import {
   FaStickyNote,
   FaArrowRight,
   FaCheckCircle,
+  FaLeaf,
 } from 'react-icons/fa';
 
 const DonateFood = ({ user }) => {
@@ -112,9 +115,18 @@ const DonateFood = ({ user }) => {
   ];
 
   const inputClass =
-    'w-full rounded-xl border border-gray-200 bg-[#fafcfa] px-4 py-3.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60';
+    'w-full min-w-0 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-3 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-50 disabled:opacity-60 sm:px-4 sm:py-3.5';
 
-  const labelClass = 'mb-2 block text-sm font-semibold text-gray-700';
+  const labelClass =
+    'mb-1.5 block text-xs font-semibold text-gray-700 sm:mb-2 sm:text-sm';
+
+  const today = new Date();
+
+  const todayLocal = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
 
   const resetForm = () => {
     setFoodItem('');
@@ -126,6 +138,38 @@ const DonateFood = ({ user }) => {
     setPickupLocation('');
     setNotes('');
     setError('');
+  };
+
+  // Notify all registered NGOs and admins.
+  const notifyDonationRecipients = async (donationId, foodName) => {
+    const recipientsQuery = query(
+      collection(db, 'notificationRecipients'),
+      where('role', 'in', ['ngo', 'admin'])
+    );
+
+    const recipientsSnapshot = await getDocs(recipientsQuery);
+
+    const notificationPromises = recipientsSnapshot.docs.map((recipient) =>
+      addDoc(collection(db, 'notifications'), {
+        userId: recipient.id,
+        title: 'New Food Donation',
+        message: `A new food donation (${foodName}) has been posted. Check it out on ShareBite.`,
+        read: false,
+        type: 'new_donation',
+        relatedDonationId: donationId,
+        createdAt: serverTimestamp(),
+      })
+    );
+
+    const results = await Promise.allSettled(notificationPromises);
+
+    const failed = results.filter(
+      (result) => result.status === 'rejected'
+    );
+
+    if (failed.length > 0) {
+      console.error('Some donation notifications failed:', failed);
+    }
   };
 
   const handleAddDonation = async (e) => {
@@ -167,14 +211,15 @@ const DonateFood = ({ user }) => {
       return;
     }
 
-    const today = new Date();
-    const todayLocal = [
-      today.getFullYear(),
-      String(today.getMonth() + 1).padStart(2, '0'),
-      String(today.getDate()).padStart(2, '0'),
+    const currentDate = new Date();
+
+    const currentLocalDate = [
+      currentDate.getFullYear(),
+      String(currentDate.getMonth() + 1).padStart(2, '0'),
+      String(currentDate.getDate()).padStart(2, '0'),
     ].join('-');
 
-    if (expiryDate < todayLocal) {
+    if (expiryDate < currentLocalDate) {
       setError('The expiry or best-before date cannot be in the past.');
       return;
     }
@@ -213,7 +258,24 @@ const DonateFood = ({ user }) => {
         createdAt: serverTimestamp(),
       };
 
-      await addDoc(collection(db, 'donations'), donationData);
+      // Save donation first.
+      const donationRef = await addDoc(
+        collection(db, 'donations'),
+        donationData
+      );
+
+      // Notification errors must not undo a successful donation.
+      try {
+        await notifyDonationRecipients(
+          donationRef.id,
+          trimmedFoodItem
+        );
+      } catch (notificationError) {
+        console.error(
+          'Donation saved, but notifications failed:',
+          notificationError
+        );
+      }
 
       setSuccess('Your food donation has been successfully submitted!');
 
@@ -234,56 +296,52 @@ const DonateFood = ({ user }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7faf7] px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
+    <div className="min-h-screen bg-gray-50 px-3 py-4 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-4xl">
 
-        <div className="mb-9 text-center">
-          <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white p-2 shadow-md shadow-emerald-900/10">
-            <img
-              src="/sharebite-logo.png"
-              alt="ShareBite logo"
-              className="h-full w-full object-contain"
-            />
+        <div className="mb-5 sm:mb-8">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+            <FaLeaf />
+            Make a Difference
           </div>
 
-          <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-700">
-            Make a Difference
-          </p>
-
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-4xl">
             Donate Food
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-gray-500">
-            Your surplus food can become someone's next meal.
-            Share the details below and help us spread hope.
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-gray-500 sm:mt-3 sm:text-base">
+            Your surplus food can become someone's next meal. Share the
+            details below and help us spread hope.
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-xl shadow-emerald-900/5">
+        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm sm:rounded-3xl">
 
-          <div className="flex flex-col gap-3 bg-[#153d2b] px-6 py-7 text-white sm:flex-row sm:items-center sm:justify-between sm:px-9">
+          <div className="flex items-center justify-between gap-3 bg-emerald-800 px-4 py-4 text-white sm:px-7 sm:py-6">
             <div>
-              <h2 className="text-xl font-bold">Donation Details</h2>
-              <p className="mt-1 text-sm text-emerald-100/70">
+              <h2 className="text-base font-bold sm:text-xl">
+                Donation Details
+              </h2>
+              <p className="mt-1 text-xs text-emerald-100">
                 Fields marked with * are required.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 text-sm font-medium text-emerald-100">
-              <FaLeaf />
-              Share Food. Spread Hope.
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 sm:h-12 sm:w-12">
+              <FaUtensils className="text-lg sm:text-xl" />
             </div>
           </div>
 
-          <form onSubmit={handleAddDonation} className="space-y-9 p-6 sm:p-9">
-
+          <form
+            onSubmit={handleAddDonation}
+            className="space-y-6 p-4 sm:space-y-8 sm:p-7"
+          >
             {error && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm leading-6 text-red-700"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
               >
-                <strong className="font-bold">Unable to submit: </strong>
+                <strong>Unable to submit: </strong>
                 {error}
               </div>
             )}
@@ -291,7 +349,7 @@ const DonateFood = ({ user }) => {
             {success && (
               <div
                 role="status"
-                className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-700"
+                className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700"
               >
                 <FaCheckCircle className="shrink-0 text-lg" />
                 {success}
@@ -299,26 +357,25 @@ const DonateFood = ({ user }) => {
             )}
 
             <section>
-              <div className="mb-6 flex items-center gap-3 border-b border-gray-100 pb-4">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-lg text-emerald-700">
+              <div className="mb-4 flex items-center gap-3 border-b border-gray-100 pb-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-11 sm:w-11">
                   <FaUtensils />
                 </div>
-
                 <div>
-                  <h3 className="font-bold text-gray-900">Food Information</h3>
+                  <h3 className="text-sm font-bold text-gray-900 sm:text-base">
+                    Food Information
+                  </h3>
                   <p className="text-xs text-gray-500">
-                    Tell us what you would like to donate.
+                    What would you like to donate?
                   </p>
                 </div>
               </div>
 
-              <div className="grid gap-6 sm:grid-cols-2">
-
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <label htmlFor="foodItem" className={labelClass}>
                     Food Item <span className="text-red-500">*</span>
                   </label>
-
                   <select
                     id="foodItem"
                     value={foodItem}
@@ -346,7 +403,6 @@ const DonateFood = ({ user }) => {
                     <label htmlFor="customFoodItem" className={labelClass}>
                       Enter Food Item <span className="text-red-500">*</span>
                     </label>
-
                     <input
                       id="customFoodItem"
                       type="text"
@@ -364,7 +420,6 @@ const DonateFood = ({ user }) => {
                   <label htmlFor="category" className={labelClass}>
                     Food Category <span className="text-red-500">*</span>
                   </label>
-
                   <select
                     id="category"
                     value={category}
@@ -386,7 +441,6 @@ const DonateFood = ({ user }) => {
                   <label htmlFor="quantity" className={labelClass}>
                     Quantity <span className="text-red-500">*</span>
                   </label>
-
                   <input
                     id="quantity"
                     type="number"
@@ -405,7 +459,6 @@ const DonateFood = ({ user }) => {
                   <label htmlFor="quantityUnit" className={labelClass}>
                     Quantity Unit <span className="text-red-500">*</span>
                   </label>
-
                   <select
                     id="quantityUnit"
                     value={quantityUnit}
@@ -428,17 +481,15 @@ const DonateFood = ({ user }) => {
                     Expiry / Best Before Date{' '}
                     <span className="text-red-500">*</span>
                   </label>
-
                   <div className="relative">
-                    <FaCalendarAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-
+                    <FaCalendarAlt className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                       id="expiryDate"
                       type="date"
                       value={expiryDate}
                       onChange={(e) => setExpiryDate(e.target.value)}
-                      min={new Date().toLocaleDateString('en-CA')}
-                      className={`${inputClass} pl-11`}
+                      min={todayLocal}
+                      className={`${inputClass} pl-10`}
                       required
                       disabled={loading}
                     />
@@ -448,25 +499,25 @@ const DonateFood = ({ user }) => {
             </section>
 
             <section>
-              <div className="mb-6 flex items-center gap-3 border-b border-gray-100 pb-4">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-lg text-emerald-700">
+              <div className="mb-4 flex items-center gap-3 border-b border-gray-100 pb-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-11 sm:w-11">
                   <FaMapMarkerAlt />
                 </div>
-
                 <div>
-                  <h3 className="font-bold text-gray-900">Pickup Information</h3>
+                  <h3 className="text-sm font-bold text-gray-900 sm:text-base">
+                    Pickup Information
+                  </h3>
                   <p className="text-xs text-gray-500">
-                    Help the receiving organization coordinate collection.
+                    Help coordinate collection.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-5">
                 <div>
                   <label htmlFor="pickupLocation" className={labelClass}>
                     Pickup Location <span className="text-red-500">*</span>
                   </label>
-
                   <textarea
                     id="pickupLocation"
                     value={pickupLocation}
@@ -483,10 +534,8 @@ const DonateFood = ({ user }) => {
                   <label htmlFor="contactInfo" className={labelClass}>
                     Contact Information <span className="text-red-500">*</span>
                   </label>
-
                   <div className="relative">
-                    <FaPhoneAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-
+                    <FaPhoneAlt className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                       id="contactInfo"
                       type="text"
@@ -497,31 +546,30 @@ const DonateFood = ({ user }) => {
                           ? 'Loading saved contact information...'
                           : 'Phone number or email'
                       }
-                      className={`${inputClass} pl-11`}
+                      className={`${inputClass} pl-10`}
                       required
                       disabled={loading}
                     />
                   </div>
-
-                  <p className="mt-2 text-xs text-gray-400">
-                    This information helps coordinate food collection.
+                  <p className="mt-1.5 text-xs text-gray-400">
+                    Your saved contact information is filled in automatically
+                    when available.
                   </p>
                 </div>
               </div>
             </section>
 
             <section>
-              <div className="mb-6 flex items-center gap-3 border-b border-gray-100 pb-4">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-lg text-emerald-700">
+              <div className="mb-4 flex items-center gap-3 border-b border-gray-100 pb-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-11 sm:w-11">
                   <FaStickyNote />
                 </div>
-
                 <div>
-                  <h3 className="font-bold text-gray-900">
+                  <h3 className="text-sm font-bold text-gray-900 sm:text-base">
                     Additional Information
                   </h3>
                   <p className="text-xs text-gray-500">
-                    Optional details about your donation.
+                    Optional donation details.
                   </p>
                 </div>
               </div>
@@ -530,12 +578,11 @@ const DonateFood = ({ user }) => {
                 <label htmlFor="notes" className={labelClass}>
                   Additional Notes
                 </label>
-
                 <textarea
                   id="notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  rows={4}
+                  rows={3}
                   placeholder="Dietary information, packaging details, preferred pickup times, etc."
                   className={`${inputClass} resize-y`}
                   disabled={loading}
@@ -543,20 +590,19 @@ const DonateFood = ({ user }) => {
               </div>
             </section>
 
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-[#f4f8f4] p-5">
-              <FaCheckCircle className="mt-0.5 shrink-0 text-lg text-emerald-600" />
-              <p className="text-sm leading-6 text-gray-600">
-                Please ensure that the food is safe to consume,
-                properly stored, and accurately described before
-                submitting your donation.
+            <div className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5 sm:p-4">
+              <FaCheckCircle className="mt-0.5 shrink-0 text-emerald-600" />
+              <p className="text-xs leading-5 text-gray-600 sm:text-sm sm:leading-6">
+                Please ensure that the food is safe to consume, properly stored,
+                and accurately described before submitting your donation.
               </p>
             </div>
 
-            <div className="border-t border-gray-100 pt-7">
+            <div className="border-t border-gray-100 pt-5 sm:pt-6">
               <button
                 type="submit"
                 disabled={loading || !user?.uid}
-                className="flex w-full items-center justify-center gap-3 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-100 transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
               >
                 {loading ? (
                   <>
@@ -571,22 +617,16 @@ const DonateFood = ({ user }) => {
                 )}
               </button>
 
-              <p className="mt-4 text-center text-xs text-gray-400">
+              <p className="mt-3 text-center text-xs text-gray-400">
                 Thank you for being part of the ShareBite community.
               </p>
             </div>
           </form>
         </div>
 
-        <div className="mt-7 text-center">
-          <p className="text-sm text-gray-500">
-            Every contribution matters.
-            <span className="ml-1 font-semibold text-emerald-700">
-              Thank you for sharing hope.
-            </span>
-          </p>
-        </div>
-
+        <p className="mt-5 pb-2 text-center text-xs font-medium text-gray-500">
+          Every contribution matters. Thank you for sharing hope.
+        </p>
       </div>
     </div>
   );

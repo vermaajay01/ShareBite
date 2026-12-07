@@ -14,11 +14,11 @@ import {
 const DonorDashboard = ({ user }) => {
   if (!user || (user.role !== 'donor' && user.role !== 'admin')) {
     return (
-      <div className="max-w-xl mx-auto mt-12 p-8 text-center bg-white rounded-2xl border border-red-100 shadow-sm">
-        <h2 className="text-xl font-bold text-red-600 mb-2">
+      <div className="mx-auto mt-8 max-w-xl rounded-2xl border border-red-100 bg-white p-6 text-center shadow-sm sm:mt-12 sm:p-8">
+        <h2 className="mb-2 text-lg font-bold text-red-600">
           Access Denied
         </h2>
-        <p className="text-gray-600">
+        <p className="text-sm text-gray-600">
           You must be a donor or admin to view this dashboard.
         </p>
       </div>
@@ -28,215 +28,184 @@ const DonorDashboard = ({ user }) => {
   const displayName = user.name || user.displayName || user.email || 'Donor';
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 sm:py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+    <main className="min-h-screen bg-[#f5f8f5] px-3 py-4 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-7xl space-y-5 sm:space-y-8">
 
-        {/* Welcome Section */}
-        <section className="relative overflow-hidden rounded-3xl bg-emerald-800 text-white p-7 sm:p-10 lg:p-12 mb-8">
-          <div className="absolute -right-16 -top-20 w-72 h-72 rounded-full bg-emerald-700 opacity-60" />
-          <div className="absolute right-24 -bottom-32 w-64 h-64 rounded-full bg-emerald-600 opacity-30" />
+        {/* Welcome */}
+        <section className="relative overflow-hidden rounded-2xl bg-[#153d2b] p-5 text-white sm:rounded-3xl sm:p-9 lg:p-12">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-400/10 sm:h-72 sm:w-72" />
+          <div className="pointer-events-none absolute -bottom-24 right-20 h-48 w-48 rounded-full bg-lime-300/10 sm:h-64 sm:w-64" />
 
           <div className="relative z-10 max-w-3xl">
-
-            {/* ShareBite Branding */}
-            <div className="flex items-center gap-3 mb-7">
-              <div className="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-md overflow-hidden">
-                <img
-                  src="/sharebite-logo.png"
-                  alt="ShareBite logo"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-
-              <div>
-                <p className="text-xl font-extrabold tracking-tight">
-                  Share<span className="text-emerald-200">Bite</span>
-                </p>
-                <p className="text-xs text-emerald-100 font-medium tracking-wide">
-                  Share Food. Spread Hope.
-                </p>
-              </div>
-            </div>
-
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-emerald-100 text-sm font-medium mb-6">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-medium text-emerald-100 sm:mb-5 sm:text-sm">
               <FaLeaf />
-              ShareBite Community
+              Donor Dashboard
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
+            <h1 className="text-2xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
               Welcome back, {displayName}!
             </h1>
 
-            <p className="mt-4 text-emerald-100 text-base sm:text-lg max-w-2xl leading-relaxed">
-              Every meal you share makes a difference. Manage your donations,
-              connect with your community, and help create a world with less
-              food waste.
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-emerald-100/80 sm:mt-4 sm:text-base sm:leading-7">
+              Every meal you share makes a difference. Manage your donations
+              and help create a community with less food waste.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 mt-8">
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:gap-3">
               <Link
                 to="/donate"
-                className="inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-white text-emerald-800 font-bold hover:bg-emerald-50 transition shadow-sm"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 text-xs font-bold text-emerald-900 transition hover:bg-emerald-50 sm:px-6 sm:text-sm"
               >
                 <FaHandHoldingHeart />
                 Donate Food
-                <FaArrowRight className="text-sm" />
+                <FaArrowRight className="text-[10px]" />
               </Link>
 
               <Link
                 to="/view-donations"
-                className="inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl border border-white/30 text-white font-semibold hover:bg-white/10 transition"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-3 py-3 text-xs font-semibold text-white transition hover:bg-white/10 sm:px-6 sm:text-sm"
               >
                 <FaSearch />
-                Explore Donations
+                Explore Food
               </Link>
             </div>
           </div>
         </section>
 
-        {/* Mission Message */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
-          <div className="bg-white rounded-2xl border border-gray-100 p-5 flex items-center gap-4 shadow-sm">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-              <FaUtensils className="text-xl" />
+        {/* Mission highlights */}
+        <section className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="rounded-xl border border-gray-100 bg-white p-3 text-center shadow-sm sm:flex sm:items-center sm:gap-3 sm:p-5 sm:text-left">
+            <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 sm:mx-0 sm:mb-0 sm:h-11 sm:w-11 sm:rounded-xl">
+              <FaUtensils />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900">Share Food</h3>
-              <p className="text-sm text-gray-500">
+              <h3 className="text-[11px] font-bold text-gray-900 sm:text-sm">
+                Share Food
+              </h3>
+              <p className="hidden text-xs text-gray-500 sm:block">
                 Give surplus food a purpose.
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-100 p-5 flex items-center gap-4 shadow-sm">
-            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <FaHeart className="text-xl" />
+          <div className="rounded-xl border border-gray-100 bg-white p-3 text-center shadow-sm sm:flex sm:items-center sm:gap-3 sm:p-5 sm:text-left">
+            <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600 sm:mx-0 sm:mb-0 sm:h-11 sm:w-11 sm:rounded-xl">
+              <FaHeart />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900">Spread Hope</h3>
-              <p className="text-sm text-gray-500">
-                Support people in your community.
+              <h3 className="text-[11px] font-bold text-gray-900 sm:text-sm">
+                Spread Hope
+              </h3>
+              <p className="hidden text-xs text-gray-500 sm:block">
+                Support your community.
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-100 p-5 flex items-center gap-4 shadow-sm">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <FaLeaf className="text-xl" />
+          <div className="rounded-xl border border-gray-100 bg-white p-3 text-center shadow-sm sm:flex sm:items-center sm:gap-3 sm:p-5 sm:text-left">
+            <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 sm:mx-0 sm:mb-0 sm:h-11 sm:w-11 sm:rounded-xl">
+              <FaLeaf />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900">Reduce Waste</h3>
-              <p className="text-sm text-gray-500">
-                Help build a sustainable future.
+              <h3 className="text-[11px] font-bold text-gray-900 sm:text-sm">
+                Reduce Waste
+              </h3>
+              <p className="hidden text-xs text-gray-500 sm:block">
+                Build a better future.
               </p>
             </div>
           </div>
         </section>
 
         {/* Quick Actions */}
-        <section className="mb-10">
-          <div className="mb-5">
-            <p className="text-sm font-semibold text-emerald-700 uppercase tracking-widest">
+        <section>
+          <div className="mb-3 sm:mb-5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 sm:text-xs">
               Get Started
             </p>
-            <h2 className="text-2xl font-bold text-gray-900 mt-1">
+            <h2 className="mt-1 text-xl font-extrabold text-gray-900 sm:text-2xl">
               Quick Actions
             </h2>
-            <p className="text-gray-500 mt-1">
-              Everything you need to manage your food donations.
+            <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+              Choose what you'd like to do next.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
             <Link
               to="/donate"
-              className="group bg-white rounded-2xl border border-gray-100 p-6 sm:p-7 shadow-sm hover:shadow-md hover:border-emerald-200 transition"
+              className="group rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition hover:border-emerald-200 hover:shadow-md sm:rounded-2xl sm:p-6"
             >
-              <div className="flex items-start justify-between">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                  <FaHandHoldingHeart className="text-2xl" />
+              <div className="flex items-center justify-between">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-lg text-emerald-700 sm:h-12 sm:w-12 sm:text-xl">
+                  <FaHandHoldingHeart />
                 </div>
-                <FaArrowRight className="text-gray-300 group-hover:text-emerald-700 group-hover:translate-x-1 transition" />
+                <FaArrowRight className="text-xs text-gray-300 transition group-hover:translate-x-1 group-hover:text-emerald-600" />
               </div>
 
-              <h3 className="text-xl font-bold text-gray-900 mt-5">
-                Make a New Donation
+              <h3 className="mt-3 text-sm font-bold text-gray-900 sm:mt-5 sm:text-lg">
+                New Donation
               </h3>
 
-              <p className="text-gray-500 mt-2 leading-relaxed">
-                Share your surplus food with people who need it. Create a
-                donation listing in just a few steps.
+              <p className="mt-1 text-[11px] leading-5 text-gray-500 sm:text-sm">
+                Share surplus food with people who need it.
               </p>
 
-              <span className="inline-flex items-center gap-2 text-emerald-700 font-semibold text-sm mt-5">
-                Start donating <FaArrowRight />
+              <span className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 sm:mt-5 sm:text-sm">
+                Donate now <FaArrowRight />
               </span>
             </Link>
 
             <Link
               to="/view-donations"
-              className="group bg-white rounded-2xl border border-gray-100 p-6 sm:p-7 shadow-sm hover:shadow-md hover:border-emerald-200 transition"
+              className="group rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition hover:border-emerald-200 hover:shadow-md sm:rounded-2xl sm:p-6"
             >
-              <div className="flex items-start justify-between">
-                <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
-                  <FaSearch className="text-2xl" />
+              <div className="flex items-center justify-between">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-lg text-blue-700 sm:h-12 sm:w-12 sm:text-xl">
+                  <FaSearch />
                 </div>
-                <FaArrowRight className="text-gray-300 group-hover:text-emerald-700 group-hover:translate-x-1 transition" />
+                <FaArrowRight className="text-xs text-gray-300 transition group-hover:translate-x-1 group-hover:text-emerald-600" />
               </div>
 
-              <h3 className="text-xl font-bold text-gray-900 mt-5">
-                View All Donations
+              <h3 className="mt-3 text-sm font-bold text-gray-900 sm:mt-5 sm:text-lg">
+                Explore Food
               </h3>
 
-              <p className="text-gray-500 mt-2 leading-relaxed">
-                Explore food listings shared by the community and discover
-                opportunities to help.
+              <p className="mt-1 text-[11px] leading-5 text-gray-500 sm:text-sm">
+                Browse available food donations.
               </p>
 
-              <span className="inline-flex items-center gap-2 text-emerald-700 font-semibold text-sm mt-5">
-                Explore donations <FaArrowRight />
+              <span className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 sm:mt-5 sm:text-sm">
+                Explore <FaArrowRight />
               </span>
             </Link>
           </div>
         </section>
 
         {/* My Donations */}
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
-          <div className="mb-6">
-            <p className="text-sm font-semibold text-emerald-700 uppercase tracking-widest">
+        <section className="overflow-hidden rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:rounded-2xl sm:p-6">
+          <div className="mb-4 sm:mb-6">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 sm:text-xs">
               Your Activity
             </p>
-            <h2 className="text-2xl font-bold text-gray-900 mt-1">
-              Manage Your Donations
+            <h2 className="mt-1 text-xl font-extrabold text-gray-900 sm:text-2xl">
+              My Donations
             </h2>
-            <p className="text-gray-500 mt-1">
-              Track, edit, and manage the food you have shared.
+            <p className="mt-1 text-xs text-gray-500 sm:text-sm">
+              Track and manage the food you have shared.
             </p>
           </div>
 
           <MyDonations user={user} />
         </section>
 
-        {/* Closing Message */}
-        <div className="text-center mt-10">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white border border-emerald-100 shadow-sm p-1 mb-3">
-            <img
-              src="/sharebite-logo.png"
-              alt="ShareBite"
-              className="w-full h-full object-contain"
-            />
-          </div>
-
-          <p className="text-gray-600 font-medium">
-            Thank you for being part of ShareBite.
-          </p>
-          <p className="text-sm text-gray-400 mt-1">
-            Share Food. Spread Hope.
-          </p>
-        </div>
+        {/* Closing message */}
+        <p className="pb-2 text-center text-xs font-medium text-gray-400 sm:text-sm">
+          Thank you for helping make a difference.
+        </p>
 
       </div>
-    </div>
+    </main>
   );
 };
 

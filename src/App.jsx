@@ -6,6 +6,7 @@ import {
   useNavigate,
   Navigate,
   NavLink,
+  useLocation,
 } from 'react-router-dom';
 
 import {
@@ -37,11 +38,33 @@ import UserManagement from './pages/Admin/UserManagement';
 
 import { auth, db } from './firebase-config';
 import { onAuthStateChanged } from 'firebase/auth';
-import {
-  doc,
-  onSnapshot,
-  setDoc,
-} from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+
+// -------------------------
+// LOADING SCREEN
+// -------------------------
+
+function LoadingScreen() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f7f9f7]">
+      <img
+        src="/sharebite-logo.png"
+        alt="ShareBite"
+        className="h-16 w-16 rounded-2xl object-contain"
+      />
+
+      <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-emerald-100 border-t-emerald-700" />
+
+      <p className="text-sm font-medium text-gray-500">
+        Loading ShareBite...
+      </p>
+    </div>
+  );
+}
+
+// -------------------------
+// MOBILE NAVIGATION
+// -------------------------
 
 function MobileNavigation({ user }) {
   if (!user) return null;
@@ -58,7 +81,7 @@ function MobileNavigation({ user }) {
     { label: 'Home', path: '/ngo-dashboard', icon: FaHome },
     { label: 'Explore', path: '/view-donations', icon: FaSearch },
     { label: 'Alerts', path: '/notifications', icon: FaBell },
-    { label: 'My Profile', path: '/profile', icon: FaUserCircle },
+    { label: 'Profile', path: '/profile', icon: FaUserCircle },
   ];
 
   const adminLinks = [
@@ -73,8 +96,8 @@ function MobileNavigation({ user }) {
     user.role === 'admin'
       ? adminLinks
       : user.role === 'ngo'
-      ? ngoLinks
-      : donorLinks;
+        ? ngoLinks
+        : donorLinks;
 
   return (
     <nav
@@ -106,10 +129,11 @@ function MobileNavigation({ user }) {
               {({ isActive }) => (
                 <>
                   <Icon
-                    className={`text-xl ${
+                    className={`text-xl transition-transform ${
                       isActive ? 'scale-110' : ''
-                    } transition-transform`}
+                    }`}
                   />
+
                   <span
                     className={`max-w-full truncate text-[10px] ${
                       isActive ? 'font-bold' : 'font-medium'
@@ -117,6 +141,7 @@ function MobileNavigation({ user }) {
                   >
                     {item.label}
                   </span>
+
                   {isActive && (
                     <span className="h-1 w-1 rounded-full bg-emerald-600" />
                   )}
@@ -130,12 +155,61 @@ function MobileNavigation({ user }) {
   );
 }
 
+// -------------------------
+// PROTECTED ROUTE
+// -------------------------
+
+function ProtectedRoute({ children, allowedRoles, user, loading, navigate }) {
+  if (loading) return <LoadingScreen />;
+
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  if (!allowedRoles.includes(user.role)) {
+    return (
+      <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-3xl text-red-500">
+          !
+        </div>
+
+        <h2 className="mb-2 text-2xl font-bold text-gray-900">
+          Access Denied
+        </h2>
+
+        <p className="mb-6 text-sm leading-6 text-gray-500">
+          You do not have permission to access this page.
+          Please contact an administrator if you think this is a mistake.
+        </p>
+
+        <button
+          onClick={() => navigate('/')}
+          className="min-h-11 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+        >
+          Return to Home
+        </button>
+      </div>
+    );
+  }
+
+  return React.cloneElement(children, { user });
+}
+
+// -------------------------
+// MAIN APP
+// -------------------------
+
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // -------------------------
+  // AUTHENTICATION
+  // -------------------------
 
   useEffect(() => {
     let profileUnsubscribe = null;
@@ -224,22 +298,20 @@ function App() {
                   window.location.pathname === '/' ||
                   window.location.pathname === '/auth'
                 ) {
-                  switch (authenticatedUser.role) {
-                    case 'donor':
-                      navigate('/donor-dashboard', { replace: true });
-                      break;
-                    case 'ngo':
-                      navigate('/ngo-dashboard', { replace: true });
-                      break;
-                    case 'admin':
-                      navigate('/admin-dashboard', { replace: true });
-                      break;
-                    default:
-                      navigate('/', { replace: true });
-                  }
+                  const dashboardRoutes = {
+                    donor: '/donor-dashboard',
+                    ngo: '/ngo-dashboard',
+                    admin: '/admin-dashboard',
+                  };
+
+                  navigate(
+                    dashboardRoutes[authenticatedUser.role] || '/',
+                    { replace: true }
+                  );
                 }
               } catch (error) {
                 console.error('ShareBite profile processing error:', error);
+
                 if (isActive && currentCheckId === authCheckId) {
                   setLoading(false);
                 }
@@ -277,6 +349,10 @@ function App() {
     };
   }, [navigate]);
 
+  // -------------------------
+  // SIDEBAR CONTROLS
+  // -------------------------
+
   const toggleSidebar = () => {
     setIsSidebarOpen((previous) => !previous);
   };
@@ -285,91 +361,39 @@ function App() {
     setIsSidebarOpen(false);
   };
 
-  const ProtectedRoute = ({ children, allowedRoles }) => {
-    if (loading) {
-      return (
-        <div className="flex min-h-[60vh] items-center justify-center bg-[#f7faf7]">
-          <img
-            src="/sharebite-logo.png"
-            alt="ShareBite"
-            className="w-[80vw] max-w-2xl max-h-[70vh] object-contain"
-          />
-        </div>
-      );
-    }
+  useEffect(() => {
+    setIsSidebarOpen(false);
+  }, [location.pathname]);
 
-    if (!user) {
-      return <Navigate to="/auth" replace />;
-    }
-
-    if (!allowedRoles.includes(user.role)) {
-      return (
-        <div className="mx-auto mt-12 max-w-lg rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-3xl text-red-500">
-            !
-          </div>
-
-          <h2 className="mb-2 text-2xl font-bold text-gray-900">
-            Access Denied
-          </h2>
-
-          <p className="mb-6 text-sm leading-6 text-gray-500">
-            You do not have permission to access this page.
-            Please contact an administrator if you think this is a mistake.
-          </p>
-
-          <button
-            onClick={() => navigate('/')}
-            className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-          >
-            Return to Home
-          </button>
-        </div>
-      );
-    }
-
-    return React.cloneElement(children, { user });
-  };
+  // -------------------------
+  // LOADING
+  // -------------------------
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f7faf7] px-6">
-        <img
-          src="/sharebite-logo.png"
-          alt="ShareBite"
-          className="w-[85vw] max-w-3xl max-h-[75vh] object-contain"
-        />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
+  // -------------------------
+  // APP LAYOUT
+  // -------------------------
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7faf7]">
-      <div className="hidden lg:block">
-        <Sidebar
-          isOpen={isSidebarOpen}
-          closeSidebar={closeSidebar}
-          user={user}
-        />
-      </div>
+    <div className="flex min-h-screen flex-col bg-[#f7f9f7]">
 
-      <div
-        className={`
-          flex min-h-screen flex-1 flex-col
-          transition-all duration-300 ease-in-out
-          ${isSidebarOpen ? 'lg:ml-72' : 'lg:ml-0'}
-        `}
-      >
-        <Header
-          toggleSidebar={toggleSidebar}
-          user={user}
-        />
+      {user && (
+        <div className="hidden lg:block">
+          <Sidebar
+            isOpen={isSidebarOpen}
+            closeSidebar={closeSidebar}
+            user={user}
+          />
+        </div>
+      )}
 
-        <main
-          className={`mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 ${
-            user ? 'pb-28 lg:pb-6' : ''
-          }`}
-        >
+      <div className="flex min-h-screen flex-1 flex-col">
+        <Header toggleSidebar={toggleSidebar} user={user} />
+
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 pb-6 sm:px-6 sm:py-6 lg:px-8">
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/auth" element={<AuthPage />} />
@@ -377,7 +401,12 @@ function App() {
             <Route
               path="/donate"
               element={
-                <ProtectedRoute allowedRoles={['donor', 'admin']}>
+                <ProtectedRoute
+                  allowedRoles={['donor', 'admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <DonateFood />
                 </ProtectedRoute>
               }
@@ -386,7 +415,12 @@ function App() {
             <Route
               path="/view-donations"
               element={
-                <ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}>
+                <ProtectedRoute
+                  allowedRoles={['donor', 'ngo', 'admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <ViewDonations />
                 </ProtectedRoute>
               }
@@ -395,7 +429,12 @@ function App() {
             <Route
               path="/my-donations"
               element={
-                <ProtectedRoute allowedRoles={['donor', 'admin']}>
+                <ProtectedRoute
+                  allowedRoles={['donor', 'admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <MyDonations />
                 </ProtectedRoute>
               }
@@ -404,7 +443,12 @@ function App() {
             <Route
               path="/profile"
               element={
-                <ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}>
+                <ProtectedRoute
+                  allowedRoles={['donor', 'ngo', 'admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <UserProfile />
                 </ProtectedRoute>
               }
@@ -413,7 +457,12 @@ function App() {
             <Route
               path="/notifications"
               element={
-                <ProtectedRoute allowedRoles={['donor', 'ngo', 'admin']}>
+                <ProtectedRoute
+                  allowedRoles={['donor', 'ngo', 'admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <Notifications />
                 </ProtectedRoute>
               }
@@ -422,7 +471,12 @@ function App() {
             <Route
               path="/donor-dashboard"
               element={
-                <ProtectedRoute allowedRoles={['donor', 'admin']}>
+                <ProtectedRoute
+                  allowedRoles={['donor', 'admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <DonorDashboard />
                 </ProtectedRoute>
               }
@@ -431,7 +485,12 @@ function App() {
             <Route
               path="/ngo-dashboard"
               element={
-                <ProtectedRoute allowedRoles={['ngo', 'admin']}>
+                <ProtectedRoute
+                  allowedRoles={['ngo', 'admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <NgoDashboard />
                 </ProtectedRoute>
               }
@@ -440,7 +499,12 @@ function App() {
             <Route
               path="/admin-dashboard"
               element={
-                <ProtectedRoute allowedRoles={['admin']}>
+                <ProtectedRoute
+                  allowedRoles={['admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <AdminDashboard />
                 </ProtectedRoute>
               }
@@ -449,7 +513,12 @@ function App() {
             <Route
               path="/admin/users"
               element={
-                <ProtectedRoute allowedRoles={['admin']}>
+                <ProtectedRoute
+                  allowedRoles={['admin']}
+                  user={user}
+                  loading={loading}
+                  navigate={navigate}
+                >
                   <UserManagement />
                 </ProtectedRoute>
               }
@@ -458,19 +527,22 @@ function App() {
             <Route
               path="*"
               element={
-                <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-                  <h1 className="text-8xl font-extrabold tracking-tight text-emerald-100">
+                <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
+                  <h1 className="text-7xl font-extrabold tracking-tight text-emerald-100 sm:text-8xl">
                     404
                   </h1>
-                  <h2 className="mt-2 text-2xl font-bold text-gray-900">
+
+                  <h2 className="mt-2 text-xl font-bold text-gray-900 sm:text-2xl">
                     Page Not Found
                   </h2>
-                  <p className="mt-2 text-gray-500">
+
+                  <p className="mt-2 text-sm text-gray-500">
                     Sorry, we couldn't find the page you're looking for.
                   </p>
+
                   <button
                     onClick={() => navigate('/')}
-                    className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                    className="mt-6 min-h-11 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
                   >
                     Back to Home
                   </button>
@@ -480,7 +552,7 @@ function App() {
           </Routes>
         </main>
 
-        <div className={user ? 'pb-20 lg:pb-0' : ''}>
+        <div className={user ? 'pb-24 lg:pb-0' : ''}>
           <Footer />
         </div>
       </div>
